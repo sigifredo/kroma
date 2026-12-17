@@ -37,9 +37,9 @@ public:
     std::vector<Token> scanTokens();
 
 private:
+    std::vector<ScanError> errors_;
     int startColumn_ = 1;
     int startLine_ = 1;
-    std::vector<ScanError> errors_;
     std::vector<Token> tokens_;
 
     void addToken(const TokenType &type, const std::string &lexeme, const Value &value);

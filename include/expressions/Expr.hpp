@@ -75,7 +75,6 @@ public:
      *
      */
     virtual Value accept(InterpreterVisitor &visitor) const = 0;
-
     // Futuras extensiones (si se desea exponer API directa):
     // virtual Value evaluate() const = 0;
     // virtual std::string toString() const = 0;

@@ -35,7 +35,6 @@ public:
 
     std::string accept(const StmtVisitor &visitor) const override;
     void accept(InterpreterVisitor &) const override;
-
     const std::vector<std::unique_ptr<VarStmt>> &fields() const;
     const std::vector<std::unique_ptr<FunctionStmt>> &methods() const;
     const std::vector<Token> &modifiers() const;

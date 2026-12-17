@@ -24,6 +24,7 @@ class Value
 public:
     using ListPtr = std::shared_ptr<std::vector<Value>>;
     using VariantType = std::variant<std::monostate, double, std::string, bool, ListPtr>;
+    friend std::ostream &operator<<(std::ostream &os, const Value &val);
 
     Value();
     Value(const Value &other) = default;
@@ -41,7 +42,6 @@ public:
     const std::vector<Value> &asList() const;
     double asNumber() const;
     const std::string &asString() const;
-
     bool isBool() const;
     bool isList() const;
     bool isNull() const;
@@ -54,15 +54,13 @@ public:
     /// Mutable access to the elements of a list (shared by every copy of this value).
     std::vector<Value> &mutableList() const;
 
+    bool operator!=(const Value &other) const;
+    Value &operator=(const Value &other) = default;
+    bool operator==(const Value &other) const;
     std::string toString() const;
 
     /// Name of the value's type: `null`, `number`, `string`, `bool` or `list`.
     const char *typeName() const;
-
-    friend std::ostream &operator<<(std::ostream &os, const Value &val);
-    bool operator!=(const Value &other) const;
-    Value &operator=(const Value &other) = default;
-    bool operator==(const Value &other) const;
 
     template <typename Visitor>
     static Value visit(Visitor &&visitor, const Value &left, const Value &right);

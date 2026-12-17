@@ -80,10 +80,10 @@ private:
         std::string value;              ///< The actual value, if set.
     };
 
+    std::unordered_map<std::string, std::shared_ptr<Argument>> aliasMap_; ///< Maps each argument alias (e.g., "-v", "--verbose") to its corresponding Argument instance.
+    std::vector<std::shared_ptr<Argument>> argumentList_;                 ///< List of all defined arguments, in the order they were added.
     bool helpRequested_ = false;
     std::string programName_;
-    std::vector<std::shared_ptr<Argument>> argumentList_;                 ///< List of all defined arguments, in the order they were added.
-    std::unordered_map<std::string, std::shared_ptr<Argument>> aliasMap_; ///< Maps each argument alias (e.g., "-v", "--verbose") to its corresponding Argument instance.
 
     void registerBuiltinHelp();
 };

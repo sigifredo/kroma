@@ -18,7 +18,6 @@ public:
 
     std::string accept(const ExprVisitor &visitor) const override;
     Value accept(InterpreterVisitor &visitor) const override;
-
     const std::vector<std::unique_ptr<Expr>> &elements() const;
 
 private:

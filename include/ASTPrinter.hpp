@@ -29,6 +29,7 @@ public:
 
     // --- ExprVisitor ---
     std::string visit(const AssignExpr &expr) const override;
+
     std::string visit(const BinaryExpr &expr) const override;
     std::string visit(const CallExpr &expr) const override;
     std::string visit(const FStringExpr &expr) const override;
@@ -45,6 +46,7 @@ public:
 
     // --- StmtVisitor ---
     std::string visitBlockStmt(const BlockStmt &stmt) const override;
+
     std::string visitClassStmt(const ClassStmt &stmt) const override;
     std::string visitExpressionStmt(const ExpressionStmt &stmt) const override;
     std::string visitForEachStmt(const ForEachStmt &stmt) const override;

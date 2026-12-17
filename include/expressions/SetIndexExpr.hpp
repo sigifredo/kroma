@@ -26,7 +26,6 @@ public:
 
     std::string accept(const ExprVisitor &visitor) const override;
     Value accept(InterpreterVisitor &visitor) const override;
-
     const Expr *index() const;
     const Expr *target() const;
     const Token &token() const;

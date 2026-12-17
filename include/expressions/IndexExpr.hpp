@@ -54,7 +54,7 @@ public:
     IndexExpr(std::unique_ptr<Expr> target,
               std::unique_ptr<Expr> index,
               const Token &bracketTok)
-        : target_(std::move(target)), index_(std::move(index)), bracketTok_(bracketTok) {}
+        : bracketTok_(bracketTok), index_(std::move(index)), target_(std::move(target)) {}
 
     /**
      * @brief Acepta un visitante de tipo `ExprVisitor` (por ejemplo, para imprimir o serializar el AST).
@@ -87,6 +87,12 @@ public:
      */
     Expr *index() const;
 
+    /// Transfers ownership of the index expression to the caller (used to turn `a[i]` into `a[i] = v`).
+    std::unique_ptr<Expr> takeIndex();
+
+    /// Transfers ownership of the target expression to the caller.
+    std::unique_ptr<Expr> takeTarget();
+
     /**
      * @brief Devuelve la expresión que produce el objeto indexable.
      *
@@ -105,16 +111,10 @@ public:
      */
     const Token &token() const;
 
-    /// Transfers ownership of the index expression to the caller (used to turn `a[i]` into `a[i] = v`).
-    std::unique_ptr<Expr> takeIndex();
-
-    /// Transfers ownership of the target expression to the caller.
-    std::unique_ptr<Expr> takeTarget();
-
 private:
-    std::unique_ptr<Expr> target_; ///< Expresión que evalúa al objeto indexable.
-    std::unique_ptr<Expr> index_;  ///< Expresión que evalúa al índice dentro del objeto.
     Token bracketTok_;             ///< Token `'['` para diagnóstico y trazabilidad.
+    std::unique_ptr<Expr> index_;  ///< Expresión que evalúa al índice dentro del objeto.
+    std::unique_ptr<Expr> target_; ///< Expresión que evalúa al objeto indexable.
 };
 
 inline std::string IndexExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }

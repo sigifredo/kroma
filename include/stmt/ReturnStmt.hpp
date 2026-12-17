@@ -21,7 +21,6 @@ public:
 
     std::string accept(const StmtVisitor &visitor) const override;
     void accept(InterpreterVisitor &) const override;
-
     const Token &keyword() const;
     const Expr *value() const;
 

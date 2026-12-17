@@ -66,28 +66,6 @@ std::vector<Value> &Value::mutableList() const
     return *std::get<ListPtr>(data_);
 }
 
-std::string Value::toString() const
-{
-    return toString(0);
-}
-
-const char *Value::typeName() const
-{
-    if (isNull())
-        return "null";
-
-    if (isBool())
-        return "bool";
-
-    if (isNumber())
-        return "number";
-
-    if (isString())
-        return "string";
-
-    return "list";
-}
-
 bool Value::operator!=(const Value &other) const
 {
     return !(*this == other);
@@ -98,32 +76,9 @@ bool Value::operator==(const Value &other) const
     return equals(other, 0);
 }
 
-bool Value::equals(const Value &other, const int &depth) const
+std::string Value::toString() const
 {
-    if (data_.index() != other.data_.index())
-        return false;
-
-    if (isList())
-    {
-        const auto &a = std::get<ListPtr>(data_);
-        const auto &b = std::get<ListPtr>(other.data_);
-
-        if (a == b)
-            return true;
-
-        if (a->size() != b->size() || depth > MaxNesting)
-            return false;
-
-        for (size_t i = 0; i < a->size(); ++i)
-        {
-            if (!(*a)[i].equals((*b)[i], depth + 1))
-                return false;
-        }
-
-        return true;
-    }
-
-    return data_ == other.data_;
+    return toString(0);
 }
 
 std::string Value::toString(const int &depth) const
@@ -170,6 +125,51 @@ std::string Value::toString(const int &depth) const
     }
 
     return "[" + result + "]";
+}
+
+const char *Value::typeName() const
+{
+    if (isNull())
+        return "null";
+
+    if (isBool())
+        return "bool";
+
+    if (isNumber())
+        return "number";
+
+    if (isString())
+        return "string";
+
+    return "list";
+}
+
+bool Value::equals(const Value &other, const int &depth) const
+{
+    if (data_.index() != other.data_.index())
+        return false;
+
+    if (isList())
+    {
+        const auto &a = std::get<ListPtr>(data_);
+        const auto &b = std::get<ListPtr>(other.data_);
+
+        if (a == b)
+            return true;
+
+        if (a->size() != b->size() || depth > MaxNesting)
+            return false;
+
+        for (size_t i = 0; i < a->size(); ++i)
+        {
+            if (!(*a)[i].equals((*b)[i], depth + 1))
+                return false;
+        }
+
+        return true;
+    }
+
+    return data_ == other.data_;
 }
 
 std::ostream &operator<<(std::ostream &os, const Value &val)

@@ -10,6 +10,7 @@ class TestStmtVisitor : public StmtVisitor
 {
 public:
     TestStmtVisitor() = default;
+
     virtual ~TestStmtVisitor() = default;
 
     std::string visitBlockStmt(const BlockStmt &) const override { return "visited"; }

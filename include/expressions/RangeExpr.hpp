@@ -13,19 +13,19 @@ public:
               std::unique_ptr<Expr> end,
               std::unique_ptr<Expr> step = nullptr,
               const Token &dotsTok = Token())
-        : dotsTok_(dotsTok), start_(std::move(start)), end_(std::move(end)), step_(std::move(step)) {};
+        : dotsTok_(dotsTok), end_(std::move(end)), start_(std::move(start)), step_(std::move(step)) {};
 
     std::string accept(const ExprVisitor &visitor) const override;
     Value accept(InterpreterVisitor &visitor) const override;
     const Expr *end() const;
-    const Token &token() const;
     const Expr *start() const;
     const Expr *step() const;
+    const Token &token() const;
 
 private:
     Token dotsTok_; ///< Token `..` (for diagnostics).
-    std::unique_ptr<Expr> start_;
     std::unique_ptr<Expr> end_;
+    std::unique_ptr<Expr> start_;
     std::unique_ptr<Expr> step_;
 };
 

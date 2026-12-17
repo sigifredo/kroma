@@ -61,8 +61,8 @@ private:
         bool isConst = false;
     };
 
-    std::unordered_map<std::string, VariableBinding> values_; ///< Variable map.
     std::shared_ptr<Environment> enclosing_;                  ///< Optional parent scope.
+    std::unordered_map<std::string, VariableBinding> values_; ///< Variable map.
 };
 
 #endif

@@ -17,7 +17,7 @@
 #include <sstream>
 
 SourceRunner::SourceRunner(Options opt, std::ostream *out, std::ostream *err)
-    : opt_(opt), out_(out ? out : &std::cout), err_(err ? err : &std::cerr) {}
+    : err_(err ? err : &std::cerr), opt_(opt), out_(out ? out : &std::cout) {}
 
 int SourceRunner::runFile(const std::string &path)
 {

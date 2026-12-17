@@ -38,8 +38,8 @@ public:
     virtual Value visitAssignExpr(const AssignExpr &expr) = 0;
     virtual Value visitBinaryExpr(const BinaryExpr &expr) = 0;
     virtual void visitBlockStmt(const BlockStmt &stmt) = 0;
-    virtual void visitExpressionStmt(const ExpressionStmt &stmt) = 0;
     virtual Value visitCallExpr(const CallExpr &expr) = 0;
+    virtual void visitExpressionStmt(const ExpressionStmt &stmt) = 0;
     virtual Value visitFStringExpr(const FStringExpr &expr) = 0;
     virtual Value visitGetExpr(const GetExpr &expr) = 0;
     virtual Value visitGroupingExpr(const GroupingExpr &expr) = 0;

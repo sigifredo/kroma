@@ -40,42 +40,43 @@ private:
     std::vector<ParseError> errors_;
     std::vector<Token> tokens_;
 
+    const Token &advance();
+
     // Expressions
     std::unique_ptr<Expr> assignment();
-    std::unique_ptr<Expr> call();
-    std::unique_ptr<Expr> comparison();
-    std::unique_ptr<Expr> equality();
-    std::unique_ptr<Expr> expression();
-    std::unique_ptr<Expr> factor();
-    std::unique_ptr<Expr> finishCall(std::unique_ptr<Expr> callee);
-    std::unique_ptr<Expr> fstring();
-    std::unique_ptr<Expr> logicAnd();
-    std::unique_ptr<Expr> logicOr();
-    std::unique_ptr<Expr> primary();
-    std::unique_ptr<Expr> range();
-    std::unique_ptr<Expr> term();
-    std::unique_ptr<Expr> unary();
 
     // Statements
     std::unique_ptr<Stmt> block();
-    std::unique_ptr<Stmt> declaration();
-    std::unique_ptr<Stmt> expressionStatement();
-    std::unique_ptr<Stmt> ifStatement();
-    std::unique_ptr<Stmt> printStatement();
-    std::unique_ptr<Stmt> statement();
-    std::unique_ptr<Stmt> varDeclaration(const Token &modifier);
 
-    const Token &advance();
+    std::unique_ptr<Expr> call();
     bool check(const TokenType &type) const;
+    std::unique_ptr<Expr> comparison();
     const Token &consume(const TokenType &type, const std::string &message);
+    std::unique_ptr<Stmt> declaration();
+    std::unique_ptr<Expr> equality();
     ParseError errorAt(const Token &token, const std::string &message) const;
+    std::unique_ptr<Expr> expression();
+    std::unique_ptr<Stmt> expressionStatement();
+    std::unique_ptr<Expr> factor();
+    std::unique_ptr<Expr> finishCall(std::unique_ptr<Expr> callee);
+    std::unique_ptr<Expr> fstring();
+    std::unique_ptr<Stmt> ifStatement();
     bool isAtEnd() const;
+    std::unique_ptr<Expr> logicAnd();
+    std::unique_ptr<Expr> logicOr();
     bool match(const std::initializer_list<TokenType> &types);
     const Token &peek() const;
     const Token &previous() const;
+    std::unique_ptr<Expr> primary();
+    std::unique_ptr<Stmt> printStatement();
+    std::unique_ptr<Expr> range();
     void skipUnsupported();
+    std::unique_ptr<Stmt> statement();
     void synchronize();
+    std::unique_ptr<Expr> term();
+    std::unique_ptr<Expr> unary();
     ParseError unsupported(const Token &token, const std::string &what) const;
+    std::unique_ptr<Stmt> varDeclaration(const Token &modifier);
 };
 
 inline const std::vector<ParseError> &Parser::errors() const { return errors_; }

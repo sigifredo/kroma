@@ -15,8 +15,8 @@ public:
            std::unique_ptr<Stmt> thenBranch,
            std::unique_ptr<Stmt> elseBranch)
         : condition_(std::move(condition)),
-          thenBranch_(std::move(thenBranch)),
-          elseBranch_(std::move(elseBranch)) {}
+          elseBranch_(std::move(elseBranch)),
+          thenBranch_(std::move(thenBranch)) {}
 
     std::string accept(const StmtVisitor &visitor) const override;
     void accept(InterpreterVisitor &) const override;
@@ -26,8 +26,8 @@ public:
 
 private:
     std::unique_ptr<Expr> condition_;
-    std::unique_ptr<Stmt> thenBranch_;
     std::unique_ptr<Stmt> elseBranch_;
+    std::unique_ptr<Stmt> thenBranch_;
 };
 
 inline std::string IfStmt::accept(const StmtVisitor &visitor) const { return visitor.visitIfStmt(*this); }

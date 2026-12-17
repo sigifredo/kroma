@@ -16,7 +16,6 @@ public:
 
     std::string accept(const StmtVisitor &visitor) const override;
     void accept(InterpreterVisitor &visitor) const override;
-
     const Expr *expression() const;
 
 private:

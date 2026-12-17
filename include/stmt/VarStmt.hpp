@@ -20,7 +20,6 @@ public:
 
     std::string accept(const StmtVisitor &visitor) const override;
     void accept(InterpreterVisitor &) const override;
-
     const Expr *initializer() const;
     const Token &modifier() const;
     const Token &name() const;

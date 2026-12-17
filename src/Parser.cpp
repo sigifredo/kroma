@@ -49,6 +49,14 @@ std::vector<std::unique_ptr<Stmt>> Parser::parse()
     return statements;
 }
 
+const Token &Parser::advance()
+{
+    if (!isAtEnd())
+        current_++;
+
+    return previous();
+}
+
 std::unique_ptr<Expr> Parser::assignment()
 {
     auto expr = logicOr();
@@ -68,6 +76,21 @@ std::unique_ptr<Expr> Parser::assignment()
     }
 
     return expr;
+}
+
+std::unique_ptr<Stmt> Parser::block()
+{
+    std::vector<std::unique_ptr<Stmt>> statements;
+
+    while (!check(TokenType::RIGHT_BRACE) && !isAtEnd())
+    {
+        if (auto decl = declaration())
+            statements.push_back(std::move(decl));
+    }
+
+    consume(TokenType::RIGHT_BRACE, "Expected '}' to close the block");
+
+    return std::make_unique<BlockStmt>(std::move(statements));
 }
 
 std::unique_ptr<Expr> Parser::call()
@@ -102,6 +125,14 @@ std::unique_ptr<Expr> Parser::call()
     return expr;
 }
 
+bool Parser::check(const TokenType &type) const
+{
+    if (isAtEnd())
+        return false;
+
+    return peek().type() == type;
+}
+
 std::unique_ptr<Expr> Parser::comparison()
 {
     auto expr = range();
@@ -114,6 +145,45 @@ std::unique_ptr<Expr> Parser::comparison()
     }
 
     return expr;
+}
+
+const Token &Parser::consume(const TokenType &type, const std::string &message)
+{
+    if (check(type))
+        return advance();
+
+    throw errorAt(peek(), message);
+}
+
+std::unique_ptr<Stmt> Parser::declaration()
+{
+    try
+    {
+        if (match({TokenType::LET, TokenType::CONST}))
+            return varDeclaration(previous());
+
+        if (check(TokenType::FUN))
+            throw unsupported(peek(), "Functions are not supported");
+
+        if (check(TokenType::CLASS))
+            throw unsupported(peek(), "Classes are not supported");
+
+        return statement();
+    }
+    catch (const ParseError &error)
+    {
+        errors_.push_back(error);
+
+        // Constructs that are recognized but not implemented are skipped as a whole,
+        // so their bodies do not produce a cascade of secondary errors.
+        if (check(TokenType::FUN) || check(TokenType::CLASS) || check(TokenType::WHILE) || check(TokenType::FOR) ||
+            check(TokenType::RETURN) || check(TokenType::BREAK) || check(TokenType::CONTINUE))
+            skipUnsupported();
+        else
+            synchronize();
+
+        return nullptr;
+    }
 }
 
 std::unique_ptr<Expr> Parser::equality()
@@ -130,9 +200,22 @@ std::unique_ptr<Expr> Parser::equality()
     return expr;
 }
 
+ParseError Parser::errorAt(const Token &token, const std::string &message) const
+{
+    const std::string found = (token.type() == TokenType::_EOF) ? "end of input" : "'" + token.lexeme() + "'";
+    return ParseError(message + " (found " + found + ")", token.line(), token.column());
+}
+
 std::unique_ptr<Expr> Parser::expression()
 {
     return assignment();
+}
+
+std::unique_ptr<Stmt> Parser::expressionStatement()
+{
+    auto expr = expression();
+    consume(TokenType::SEMICOLON, "Expected ';' after the expression");
+    return std::make_unique<ExpressionStmt>(std::move(expr));
 }
 
 std::unique_ptr<Expr> Parser::factor()
@@ -198,6 +281,26 @@ std::unique_ptr<Expr> Parser::fstring()
     return std::make_unique<FStringExpr>(std::move(parts));
 }
 
+std::unique_ptr<Stmt> Parser::ifStatement()
+{
+    consume(TokenType::LEFT_PAREN, "Expected '(' after 'if'");
+    auto condition = expression();
+    consume(TokenType::RIGHT_PAREN, "Expected ')' after the condition");
+
+    auto thenBranch = statement();
+    std::unique_ptr<Stmt> elseBranch = nullptr;
+
+    if (match({TokenType::ELSE}))
+        elseBranch = statement();
+
+    return std::make_unique<IfStmt>(std::move(condition), std::move(thenBranch), std::move(elseBranch));
+}
+
+bool Parser::isAtEnd() const
+{
+    return peek().type() == TokenType::_EOF;
+}
+
 std::unique_ptr<Expr> Parser::logicAnd()
 {
     auto expr = equality();
@@ -224,6 +327,30 @@ std::unique_ptr<Expr> Parser::logicOr()
     }
 
     return expr;
+}
+
+bool Parser::match(const std::initializer_list<TokenType> &types)
+{
+    for (const auto &type : types)
+    {
+        if (check(type))
+        {
+            advance();
+            return true;
+        }
+    }
+
+    return false;
+}
+
+const Token &Parser::peek() const
+{
+    return tokens_[current_];
+}
+
+const Token &Parser::previous() const
+{
+    return tokens_[current_ - 1];
 }
 
 std::unique_ptr<Expr> Parser::primary()
@@ -267,6 +394,13 @@ std::unique_ptr<Expr> Parser::primary()
     throw errorAt(peek(), "Expected an expression");
 }
 
+std::unique_ptr<Stmt> Parser::printStatement()
+{
+    auto value = expression();
+    consume(TokenType::SEMICOLON, "Expected ';' after the value to print");
+    return std::make_unique<PrintStmt>(std::move(value));
+}
+
 std::unique_ptr<Expr> Parser::range()
 {
     auto start = term();
@@ -284,204 +418,6 @@ std::unique_ptr<Expr> Parser::range()
     }
 
     return start;
-}
-
-std::unique_ptr<Expr> Parser::term()
-{
-    auto expr = factor();
-
-    while (match({TokenType::PLUS, TokenType::MINUS}))
-    {
-        const Token op = previous();
-        auto right = factor();
-        expr = std::make_unique<BinaryExpr>(std::move(expr), op, std::move(right));
-    }
-
-    return expr;
-}
-
-std::unique_ptr<Expr> Parser::unary()
-{
-    if (match({TokenType::BANG, TokenType::MINUS}))
-    {
-        const Token op = previous();
-        auto right = unary();
-        return std::make_unique<UnaryExpr>(op, std::move(right));
-    }
-
-    return call();
-}
-
-std::unique_ptr<Stmt> Parser::block()
-{
-    std::vector<std::unique_ptr<Stmt>> statements;
-
-    while (!check(TokenType::RIGHT_BRACE) && !isAtEnd())
-    {
-        if (auto decl = declaration())
-            statements.push_back(std::move(decl));
-    }
-
-    consume(TokenType::RIGHT_BRACE, "Expected '}' to close the block");
-
-    return std::make_unique<BlockStmt>(std::move(statements));
-}
-
-std::unique_ptr<Stmt> Parser::declaration()
-{
-    try
-    {
-        if (match({TokenType::LET, TokenType::CONST}))
-            return varDeclaration(previous());
-
-        if (check(TokenType::FUN))
-            throw unsupported(peek(), "Functions are not supported");
-
-        if (check(TokenType::CLASS))
-            throw unsupported(peek(), "Classes are not supported");
-
-        return statement();
-    }
-    catch (const ParseError &error)
-    {
-        errors_.push_back(error);
-
-        // Constructs that are recognized but not implemented are skipped as a whole,
-        // so their bodies do not produce a cascade of secondary errors.
-        if (check(TokenType::FUN) || check(TokenType::CLASS) || check(TokenType::WHILE) || check(TokenType::FOR) ||
-            check(TokenType::RETURN) || check(TokenType::BREAK) || check(TokenType::CONTINUE))
-            skipUnsupported();
-        else
-            synchronize();
-
-        return nullptr;
-    }
-}
-
-std::unique_ptr<Stmt> Parser::expressionStatement()
-{
-    auto expr = expression();
-    consume(TokenType::SEMICOLON, "Expected ';' after the expression");
-    return std::make_unique<ExpressionStmt>(std::move(expr));
-}
-
-std::unique_ptr<Stmt> Parser::ifStatement()
-{
-    consume(TokenType::LEFT_PAREN, "Expected '(' after 'if'");
-    auto condition = expression();
-    consume(TokenType::RIGHT_PAREN, "Expected ')' after the condition");
-
-    auto thenBranch = statement();
-    std::unique_ptr<Stmt> elseBranch = nullptr;
-
-    if (match({TokenType::ELSE}))
-        elseBranch = statement();
-
-    return std::make_unique<IfStmt>(std::move(condition), std::move(thenBranch), std::move(elseBranch));
-}
-
-std::unique_ptr<Stmt> Parser::printStatement()
-{
-    auto value = expression();
-    consume(TokenType::SEMICOLON, "Expected ';' after the value to print");
-    return std::make_unique<PrintStmt>(std::move(value));
-}
-
-std::unique_ptr<Stmt> Parser::statement()
-{
-    if (match({TokenType::LEFT_BRACE}))
-        return block();
-    if (match({TokenType::IF}))
-        return ifStatement();
-    if (match({TokenType::PRINT}))
-        return printStatement();
-
-    if (check(TokenType::WHILE))
-        throw unsupported(peek(), "'while' loops are not supported");
-    if (check(TokenType::FOR))
-        throw unsupported(peek(), "'for' loops are not supported");
-    if (check(TokenType::RETURN))
-        throw unsupported(peek(), "'return' is not supported");
-    if (check(TokenType::BREAK))
-        throw unsupported(peek(), "'break' is not supported");
-    if (check(TokenType::CONTINUE))
-        throw unsupported(peek(), "'continue' is not supported");
-
-    if (check(TokenType::LET) || check(TokenType::CONST))
-        throw errorAt(peek(), "A variable declaration is not allowed here; wrap it in a block");
-
-    return expressionStatement();
-}
-
-std::unique_ptr<Stmt> Parser::varDeclaration(const Token &modifier)
-{
-    const Token name = consume(TokenType::IDENTIFIER, "Expected a variable name");
-    std::unique_ptr<Expr> initializer = nullptr;
-
-    if (match({TokenType::EQUAL}))
-        initializer = expression();
-
-    consume(TokenType::SEMICOLON, "Expected ';' after the variable declaration");
-    return std::make_unique<VarStmt>(name, std::move(initializer), modifier);
-}
-
-const Token &Parser::advance()
-{
-    if (!isAtEnd())
-        current_++;
-
-    return previous();
-}
-
-bool Parser::check(const TokenType &type) const
-{
-    if (isAtEnd())
-        return false;
-
-    return peek().type() == type;
-}
-
-const Token &Parser::consume(const TokenType &type, const std::string &message)
-{
-    if (check(type))
-        return advance();
-
-    throw errorAt(peek(), message);
-}
-
-ParseError Parser::errorAt(const Token &token, const std::string &message) const
-{
-    const std::string found = (token.type() == TokenType::_EOF) ? "end of input" : "'" + token.lexeme() + "'";
-    return ParseError(message + " (found " + found + ")", token.line(), token.column());
-}
-
-bool Parser::isAtEnd() const
-{
-    return peek().type() == TokenType::_EOF;
-}
-
-bool Parser::match(const std::initializer_list<TokenType> &types)
-{
-    for (const auto &type : types)
-    {
-        if (check(type))
-        {
-            advance();
-            return true;
-        }
-    }
-
-    return false;
-}
-
-const Token &Parser::peek() const
-{
-    return tokens_[current_];
-}
-
-const Token &Parser::previous() const
-{
-    return tokens_[current_ - 1];
 }
 
 void Parser::skipUnsupported()
@@ -518,6 +454,32 @@ void Parser::skipUnsupported()
     }
 }
 
+std::unique_ptr<Stmt> Parser::statement()
+{
+    if (match({TokenType::LEFT_BRACE}))
+        return block();
+    if (match({TokenType::IF}))
+        return ifStatement();
+    if (match({TokenType::PRINT}))
+        return printStatement();
+
+    if (check(TokenType::WHILE))
+        throw unsupported(peek(), "'while' loops are not supported");
+    if (check(TokenType::FOR))
+        throw unsupported(peek(), "'for' loops are not supported");
+    if (check(TokenType::RETURN))
+        throw unsupported(peek(), "'return' is not supported");
+    if (check(TokenType::BREAK))
+        throw unsupported(peek(), "'break' is not supported");
+    if (check(TokenType::CONTINUE))
+        throw unsupported(peek(), "'continue' is not supported");
+
+    if (check(TokenType::LET) || check(TokenType::CONST))
+        throw errorAt(peek(), "A variable declaration is not allowed here; wrap it in a block");
+
+    return expressionStatement();
+}
+
 void Parser::synchronize()
 {
     advance();
@@ -549,7 +511,45 @@ void Parser::synchronize()
     }
 }
 
+std::unique_ptr<Expr> Parser::term()
+{
+    auto expr = factor();
+
+    while (match({TokenType::PLUS, TokenType::MINUS}))
+    {
+        const Token op = previous();
+        auto right = factor();
+        expr = std::make_unique<BinaryExpr>(std::move(expr), op, std::move(right));
+    }
+
+    return expr;
+}
+
+std::unique_ptr<Expr> Parser::unary()
+{
+    if (match({TokenType::BANG, TokenType::MINUS}))
+    {
+        const Token op = previous();
+        auto right = unary();
+        return std::make_unique<UnaryExpr>(op, std::move(right));
+    }
+
+    return call();
+}
+
 ParseError Parser::unsupported(const Token &token, const std::string &what) const
 {
     return ParseError(what + " yet", token.line(), token.column());
+}
+
+std::unique_ptr<Stmt> Parser::varDeclaration(const Token &modifier)
+{
+    const Token name = consume(TokenType::IDENTIFIER, "Expected a variable name");
+    std::unique_ptr<Expr> initializer = nullptr;
+
+    if (match({TokenType::EQUAL}))
+        initializer = expression();
+
+    consume(TokenType::SEMICOLON, "Expected ';' after the variable declaration");
+    return std::make_unique<VarStmt>(name, std::move(initializer), modifier);
 }

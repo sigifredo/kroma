@@ -91,6 +91,7 @@ public:
      * @{
      */
     virtual std::string visit(const AssignExpr &expr) const = 0;   ///< Visita una expresión de asignación.
+
     virtual std::string visit(const BinaryExpr &expr) const = 0;   ///< Visita una expresión binaria.
     virtual std::string visit(const CallExpr &expr) const = 0;     ///< Visita una llamada a función.
     virtual std::string visit(const FStringExpr &expr) const = 0;  ///< Visita una interpolación de string (f-string).

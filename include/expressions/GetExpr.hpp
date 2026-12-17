@@ -69,7 +69,7 @@ public:
      *
      */
     GetExpr(std::unique_ptr<Expr> object, const Token &name)
-        : object_(std::move(object)), name_(name) {}
+        : name_(name), object_(std::move(object)) {}
 
     /**
      * @brief Acepta un visitante que genera una representación textual del AST.
@@ -108,8 +108,8 @@ public:
     const Expr *object() const;
 
 private:
-    std::unique_ptr<Expr> object_; ///< Expresión que representa el objeto base.
     Token name_;                   ///< Token del nombre de la propiedad o método accedido.
+    std::unique_ptr<Expr> object_; ///< Expresión que representa el objeto base.
 };
 
 inline std::string GetExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }

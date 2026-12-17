@@ -25,7 +25,6 @@ public:
 
     std::string accept(const StmtVisitor &visitor) const override;
     void accept(InterpreterVisitor &) const override;
-
     const Stmt *body() const;
     const Expr *iterable() const;
     const Token &iterator() const;

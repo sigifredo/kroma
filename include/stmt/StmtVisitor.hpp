@@ -21,6 +21,7 @@ class StmtVisitor
 {
 public:
     StmtVisitor() = default;
+
     virtual ~StmtVisitor() = default;
 
     virtual std::string visitBlockStmt(const BlockStmt &stmt) const = 0;

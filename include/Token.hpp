@@ -21,6 +21,22 @@ class Token
 {
 public:
     /**
+     * @brief Stream output operator for Token.
+     *
+     * Allows a Token to be printed using an output stream, such as `std::cout`.
+     * This is typically used for debugging or logging purposes.
+     *
+     * @param os The output stream.
+     * @param token The Token to print.
+     * @return Reference to the output stream after writing the Token.
+     *
+     * @example
+     * Token token(TokenType::IDENTIFIER, "nombre", Value(), 1);
+     * std::cout << token << std::endl;
+     */
+    friend std::ostream &operator<<(std::ostream &os, const Token &token);
+
+    /**
      * @brief Default constructor.
      */
     Token() = default;
@@ -79,22 +95,6 @@ public:
      * @return A constant reference to the literal value.
      */
     const Value &literal() const;
-
-    /**
-     * @brief Stream output operator for Token.
-     *
-     * Allows a Token to be printed using an output stream, such as `std::cout`.
-     * This is typically used for debugging or logging purposes.
-     *
-     * @param os The output stream.
-     * @param token The Token to print.
-     * @return Reference to the output stream after writing the Token.
-     *
-     * @example
-     * Token token(TokenType::IDENTIFIER, "nombre", Value(), 1);
-     * std::cout << token << std::endl;
-     */
-    friend std::ostream &operator<<(std::ostream &os, const Token &token);
 
     /**
      * @brief Assignment operator.

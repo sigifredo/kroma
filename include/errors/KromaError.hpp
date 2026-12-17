@@ -33,11 +33,12 @@ public:
 
     int column() const noexcept;
     Kind kind() const noexcept;
-    int line() const noexcept;
-    const std::string &message() const noexcept;
 
     /// Human-readable name of the error kind ("Lexical Error", "Syntax Error", "Runtime Error").
     static const char *kindName(const Kind &kind) noexcept;
+
+    int line() const noexcept;
+    const std::string &message() const noexcept;
 
 private:
     int column_;

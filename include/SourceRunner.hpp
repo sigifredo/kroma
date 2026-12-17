@@ -19,10 +19,10 @@ class SourceRunner
 public:
     struct Options
     {
-        bool debugTokens;
-        bool debugAST;
+        Options() : debugAST(false), debugTokens(false) {}
 
-        Options() : debugTokens(false), debugAST(false) {}
+        bool debugAST;
+        bool debugTokens;
     };
 
     /// @param out Stream for program output (default: `std::cout`).
@@ -36,9 +36,9 @@ public:
     int runSource(const std::string &source, const std::string &name = "<input>");
 
 private:
+    std::ostream *err_;
     Options opt_;
     std::ostream *out_;
-    std::ostream *err_;
 
     static bool readFile(const std::string &path, std::string &content);
 };

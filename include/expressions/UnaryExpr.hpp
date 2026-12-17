@@ -13,7 +13,6 @@ public:
 
     std::string accept(const ExprVisitor &visitor) const override;
     Value accept(InterpreterVisitor &visitor) const override;
-
     const Token &op() const;
     const Expr *right() const;
 
