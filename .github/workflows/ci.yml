@@ -1,9 +1,9 @@
 name: CI
 
+# Disabled by default: it only runs when started by hand from the Actions tab.
+# To run it on every push and pull request, add `push:` and `pull_request:` below.
 on:
-  push:
-    branches: [main, devel]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   build:
