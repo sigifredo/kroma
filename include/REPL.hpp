@@ -18,7 +18,7 @@ public:
     void run();
 
 private:
-    std::vector<CommandListener *> listeners;
+    std::vector<CommandListener *> listeners_;
 
     std::string readLine();
 };

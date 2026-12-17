@@ -72,9 +72,9 @@ private:
         std::string value;              ///< The actual value, if set.
     };
 
-    std::string programName;
-    std::vector<std::shared_ptr<Argument>> argumentList;                 ///< List of all defined arguments, in the order they were added.
-    std::unordered_map<std::string, std::shared_ptr<Argument>> aliasMap; ///< Maps each argument alias (e.g., "-v", "--verbose") to its corresponding Argument instance.
+    std::string programName_;
+    std::vector<std::shared_ptr<Argument>> argumentList_;                 ///< List of all defined arguments, in the order they were added.
+    std::unordered_map<std::string, std::shared_ptr<Argument>> aliasMap_; ///< Maps each argument alias (e.g., "-v", "--verbose") to its corresponding Argument instance.
 
     void handleHelpIfRequested() const;
     void registerBuiltinHelp();

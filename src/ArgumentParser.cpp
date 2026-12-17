@@ -9,7 +9,7 @@
 #include <stdexcept>
 
 ArgumentParser::ArgumentParser(const std::string &programName)
-    : programName(programName)
+    : programName_(programName)
 {
     registerBuiltinHelp();
 }
@@ -24,22 +24,22 @@ void ArgumentParser::addArgument(const std::vector<std::string> &names,
 
     for (const auto &name : names)
     {
-        if (aliasMap.count(name))
+        if (aliasMap_.count(name))
         {
             throw std::invalid_argument("Duplicate argument name: " + name);
         }
 
-        aliasMap[name] = arg;
+        aliasMap_[name] = arg;
     }
 
-    argumentList.push_back(arg);
+    argumentList_.push_back(arg);
 }
 
 std::string ArgumentParser::get(const std::string &name) const
 {
-    auto it = aliasMap.find(name);
+    auto it = aliasMap_.find(name);
 
-    if (it == aliasMap.end())
+    if (it == aliasMap_.end())
     {
         throw std::runtime_error("Unknown argument: " + name);
     }
@@ -61,8 +61,8 @@ std::string ArgumentParser::get(const std::string &name) const
 
 bool ArgumentParser::isSet(const std::string &name) const
 {
-    auto it = aliasMap.find(name);
-    return it != aliasMap.end() && it->second->set;
+    auto it = aliasMap_.find(name);
+    return it != aliasMap_.end() && it->second->set;
 }
 
 void ArgumentParser::parse(int argc, char *argv[])
@@ -71,9 +71,9 @@ void ArgumentParser::parse(int argc, char *argv[])
     {
         std::string token = argv[i];
 
-        if (aliasMap.count(token))
+        if (aliasMap_.count(token))
         {
-            auto &arg = aliasMap[token];
+            auto &arg = aliasMap_[token];
             arg->set = true;
 
             if (!arg->isFlag)
@@ -91,7 +91,7 @@ void ArgumentParser::parse(int argc, char *argv[])
             // Try assigning to positional (non-flag, no dashes)
             bool matched = false;
 
-            for (auto &arg : argumentList)
+            for (auto &arg : argumentList_)
             {
                 if (arg->names.size() == 1 && arg->names[0][0] != '-' && !arg->set)
                 {
@@ -113,7 +113,7 @@ void ArgumentParser::parse(int argc, char *argv[])
     handleHelpIfRequested();
 
     // Validate required arguments
-    for (const auto &arg : argumentList)
+    for (const auto &arg : argumentList_)
     {
         if (arg->required && !arg->set)
         {
@@ -124,10 +124,10 @@ void ArgumentParser::parse(int argc, char *argv[])
 
 void ArgumentParser::printHelp() const
 {
-    std::cout << "Usage: " << programName << " [options] [args]\n\n";
+    std::cout << "Usage: " << programName_ << " [options] [args]\n\n";
     std::cout << "Arguments:\n";
 
-    for (const auto &arg : argumentList)
+    for (const auto &arg : argumentList_)
     {
         std::cout << "  ";
         for (size_t i = 0; i < arg->names.size(); ++i)
@@ -151,9 +151,9 @@ void ArgumentParser::handleHelpIfRequested() const
 
     for (const auto &flag : helpFlags)
     {
-        auto it = aliasMap.find(flag);
+        auto it = aliasMap_.find(flag);
 
-        if (it != aliasMap.end() && it->second->set)
+        if (it != aliasMap_.end() && it->second->set)
         {
             printHelp();
             std::exit(0);

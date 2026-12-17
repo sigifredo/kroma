@@ -33,7 +33,7 @@ REPL::REPL()
 void REPL::addListener(CommandListener *listener)
 
 {
-    listeners.push_back(listener);
+    listeners_.push_back(listener);
 }
 
 void REPL::run()
@@ -64,7 +64,7 @@ void REPL::run()
                 break;
             }
 
-            for (auto *listener : listeners)
+            for (auto *listener : listeners_)
             {
                 listener->onCommand(line);
             }
