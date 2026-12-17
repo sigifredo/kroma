@@ -3,7 +3,7 @@
 #ifndef STMT_CLASSSTMT_HPP
 #define STMT_CLASSSTMT_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 #include <stmt/FunctionStmt.hpp>
 #include <stmt/Stmt.hpp>

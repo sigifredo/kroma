@@ -52,7 +52,7 @@
 #ifndef EXPRESSION_CALLEXPR_HPP
 #define EXPRESSION_CALLEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 // std
@@ -103,14 +103,6 @@ public:
     Value accept(InterpreterVisitor &visitor) const override;
 
     /**
-     * @brief Devuelve el número de argumentos de la llamada.
-     *
-     * @return Cantidad de argumentos.
-     *
-     */
-    size_t argumentCount() const;
-
-    /**
      * @brief Devuelve un argumento por índice.
      *
      * @param index Índice del argumento (basado en 0).
@@ -120,6 +112,14 @@ public:
      * @throws std::out_of_range Si el índice es inválido.
      */
     const Expr *argument(const size_t &index) const;
+
+    /**
+     * @brief Devuelve el número de argumentos de la llamada.
+     *
+     * @return Cantidad de argumentos.
+     *
+     */
+    size_t argumentCount() const;
 
     /**
      * @brief Devuelve un rango iterable con todos los argumentos.
@@ -156,13 +156,15 @@ private:
 inline std::string CallExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
 #warning "Implementar método CallExpr::accept(InterpreterVisitor &) correctamente"
 inline Value CallExpr::accept(InterpreterVisitor &) const { return Value("visitor.visitCallExpr(*this)"); }
-inline size_t CallExpr::argumentCount() const { return arguments_.size(); }
 inline const Expr *CallExpr::argument(const size_t &index) const { return arguments_.at(index).get(); }
+inline size_t CallExpr::argumentCount() const { return arguments_.size(); }
+
 inline auto CallExpr::arguments() const
 {
     return arguments_ | std::views::transform([](const std::unique_ptr<Expr> &arg)
                                               { return arg.get(); });
 }
+
 inline const Expr *CallExpr::callee() const { return callee_.get(); }
 inline const Token &CallExpr::paren() const { return paren_; }
 

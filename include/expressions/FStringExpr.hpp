@@ -28,7 +28,7 @@
 #ifndef EXPRESSIONS_FSTRINGEXPR_HPP
 #define EXPRESSIONS_FSTRINGEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 /**

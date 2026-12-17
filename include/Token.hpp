@@ -3,7 +3,7 @@
 #ifndef TOKEN_HPP
 #define TOKEN_HPP
 
-// own
+// kroma
 #include <TokenType.hpp>
 #include <Value.hpp>
 
@@ -50,21 +50,6 @@ public:
           type_(type) {}
 
     /**
-     * @brief Assignment operator.
-     *
-     * @param other The token to assign from.
-     * @return Reference to this token.
-     */
-    Token &operator=(const Token &other) = default;
-
-    /**
-     * @brief Returns a string representation of the token.
-     *
-     * @return A formatted string representing the token.
-     */
-    std::string toString() const;
-
-    /**
      * @brief Gets the lexeme (original text) of the token.
      *
      * @return The lexeme as a string.
@@ -86,13 +71,6 @@ public:
     const Value &literal() const;
 
     /**
-     * @brief Gets the type of the token.
-     *
-     * @return The token type.
-     */
-    TokenType type() const;
-
-    /**
      * @brief Stream output operator for Token.
      *
      * Allows a Token to be printed using an output stream, such as `std::cout`.
@@ -108,6 +86,28 @@ public:
      */
     friend std::ostream &operator<<(std::ostream &os, const Token &token);
 
+    /**
+     * @brief Assignment operator.
+     *
+     * @param other The token to assign from.
+     * @return Reference to this token.
+     */
+    Token &operator=(const Token &other) = default;
+
+    /**
+     * @brief Returns a string representation of the token.
+     *
+     * @return A formatted string representing the token.
+     */
+    std::string toString() const;
+
+    /**
+     * @brief Gets the type of the token.
+     *
+     * @return The token type.
+     */
+    TokenType type() const;
+
 private:
     std::string lexeme_; ///< The lexeme string as it appears in source.
     int line_;           ///< The line number where this token occurs.
@@ -115,10 +115,10 @@ private:
     TokenType type_;     ///< The type/category of the token.
 };
 
-inline std::string Token::toString() const { return std::to_string(static_cast<int>(type_)) + " (" + lexeme_ + ")"; }
 inline std::string Token::lexeme() const { return lexeme_; }
 inline int Token::line() const { return line_; }
 inline const Value &Token::literal() const { return literal_; }
+inline std::string Token::toString() const { return std::to_string(static_cast<int>(type_)) + " (" + lexeme_ + ")"; }
 inline TokenType Token::type() const { return type_; }
 
 #endif

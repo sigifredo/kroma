@@ -1,13 +1,11 @@
 
+
 // own
 #include <Interpreter.hpp>
-#include <Utils.hpp>
 
-// own errors
+// kroma
 #include <errors/RuntimeError.hpp>
 #include <errors/ValueError.hpp>
-
-// Expressions
 #include <expressions/AssignExpr.hpp>
 #include <expressions/BinaryExpr.hpp>
 #include <expressions/Expr.hpp>
@@ -18,13 +16,12 @@
 #include <expressions/RangeExpr.hpp>
 #include <expressions/UnaryExpr.hpp>
 #include <expressions/VariableExpr.hpp>
-
-// Stmts
 #include <stmt/BlockStmt.hpp>
 #include <stmt/ExpressionStmt.hpp>
 #include <stmt/IfStmt.hpp>
 #include <stmt/PrintStmt.hpp>
 #include <stmt/VarStmt.hpp>
+#include <Utils.hpp>
 
 // std
 #include <cmath>
@@ -113,6 +110,17 @@ Value Interpreter::visitBinaryExpr(const BinaryExpr &expr)
     }
 }
 
+void Interpreter::visitBlockStmt(const BlockStmt &stmt)
+{
+    std::shared_ptr<Environment> newEnv = std::make_shared<Environment>(environment_);
+    executeBlock(stmt.statements(), newEnv);
+}
+
+void Interpreter::visitExpressionStmt(const ExpressionStmt &stmt)
+{
+    evaluate(*stmt.expression());
+}
+
 Value Interpreter::visitFStringExpr(const FStringExpr &expr)
 {
     std::string result;
@@ -123,6 +131,16 @@ Value Interpreter::visitFStringExpr(const FStringExpr &expr)
     }
 
     return Value(result);
+}
+
+void Interpreter::visitIfStmt(const IfStmt &stmt)
+{
+    Value condition = evaluate(*stmt.condition());
+
+    if (isTrue(condition))
+        execute(*stmt.thenBranch());
+    else if (stmt.elseBranch())
+        execute(*stmt.elseBranch());
 }
 
 Value Interpreter::visitIndexExpr(const IndexExpr &expr)
@@ -193,6 +211,11 @@ Value Interpreter::visitLogicalExpr(const LogicalExpr &expr)
     }
 
     return evaluate(*expr.right());
+}
+
+void Interpreter::visitPrintStmt(const PrintStmt &stmt)
+{
+    std::cout << evaluate(*stmt.expression()) << std::endl;
 }
 
 Value Interpreter::visitRangeExpr(const RangeExpr &expr)
@@ -310,32 +333,6 @@ Value Interpreter::visitUnaryExpr(const UnaryExpr &expr)
 Value Interpreter::visitVariableExpr(const VariableExpr &expr)
 {
     return environment_->get(expr.name().lexeme());
-}
-
-void Interpreter::visitBlockStmt(const BlockStmt &stmt)
-{
-    std::shared_ptr<Environment> newEnv = std::make_shared<Environment>(environment_);
-    executeBlock(stmt.statements(), newEnv);
-}
-
-void Interpreter::visitExpressionStmt(const ExpressionStmt &stmt)
-{
-    evaluate(*stmt.expression());
-}
-
-void Interpreter::visitIfStmt(const IfStmt &stmt)
-{
-    Value condition = evaluate(*stmt.condition());
-
-    if (isTrue(condition))
-        execute(*stmt.thenBranch());
-    else if (stmt.elseBranch())
-        execute(*stmt.elseBranch());
-}
-
-void Interpreter::visitPrintStmt(const PrintStmt &stmt)
-{
-    std::cout << evaluate(*stmt.expression()) << std::endl;
 }
 
 void Interpreter::visitVarStmt(const VarStmt &stmt)

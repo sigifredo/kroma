@@ -3,7 +3,7 @@
 #ifndef REPLCONTROLLER_HPP
 #define REPLCONTROLLER_HPP
 
-// own
+// kroma
 #include <CommandListener.hpp>
 #include <Interpreter.hpp>
 

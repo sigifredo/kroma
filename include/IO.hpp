@@ -3,7 +3,7 @@
 #ifndef IO_HPP
 #define IO_HPP
 
-// own
+// kroma
 #include <Token.hpp>
 
 // std

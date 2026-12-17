@@ -28,7 +28,7 @@
 #ifndef EXPRESSIONS_INDEXEXPR_HPP
 #define EXPRESSIONS_INDEXEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 /**
@@ -80,20 +80,20 @@ public:
     Value accept(InterpreterVisitor &visitor) const override;
 
     /**
-     * @brief Devuelve la expresión que produce el objeto indexable.
-     *
-     * @return Puntero a la subexpresión `target_`.
-     *
-     */
-    Expr *target() const;
-
-    /**
      * @brief Devuelve la expresión que produce el índice de acceso.
      *
      * @return Puntero a la subexpresión `index_`.
      *
      */
     Expr *index() const;
+
+    /**
+     * @brief Devuelve la expresión que produce el objeto indexable.
+     *
+     * @return Puntero a la subexpresión `target_`.
+     *
+     */
+    Expr *target() const;
 
     /**
      * @brief Devuelve el token del corchete `'['` asociado a esta operación.
@@ -115,8 +115,8 @@ private:
 
 inline std::string IndexExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
 inline Value IndexExpr::accept(InterpreterVisitor &visitor) const { return Value(visitor.visitIndexExpr(*this)); }
-inline Expr *IndexExpr::target() const { return target_.get(); }
 inline Expr *IndexExpr::index() const { return index_.get(); }
+inline Expr *IndexExpr::target() const { return target_.get(); }
 inline const Token &IndexExpr::token() const { return bracketTok_; }
 
 #endif

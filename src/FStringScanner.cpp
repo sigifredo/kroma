@@ -2,10 +2,10 @@
 
 // own
 #include <FStringScanner.hpp>
-#include <Scanner.hpp>
 
-// own errors
+// kroma
 #include <errors/FStringError.hpp>
+#include <Scanner.hpp>
 
 std::vector<std::vector<Token>> FStringScanner::scanTokens()
 {

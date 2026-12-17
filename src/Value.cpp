@@ -3,17 +3,25 @@
 // own
 #include <Value.hpp>
 
-// own errors
+// kroma
 #include <errors/ValueError.hpp>
 
 Value::Value() : data_(std::monostate{}) {}
+
 Value::Value(const double &number) : data_(number) {}
+
 Value::Value(const int &number) : data_(static_cast<double>(number)) {}
+
 Value::Value(const std::int64_t &number) : data_(static_cast<double>(number)) {}
+
 Value::Value(const std::string &str) : data_(str) {}
+
 Value::Value(const char *cstr) : data_(std::string(cstr)) {}
+
 Value::Value(const bool &boolean) : data_(boolean) {}
+
 Value::Value(const std::vector<Value> &list) : data_(list) {}
+
 Value::Value(std::initializer_list<Value> list) : data_(std::vector<Value>(list)) {}
 
 bool Value::asBool() const
@@ -46,6 +54,16 @@ const std::string &Value::asString() const
         throw ValueError("Value is not a string");
 
     return std::get<std::string>(data_);
+}
+
+bool Value::operator!=(const Value &other) const
+{
+    return data_ != other.data_;
+}
+
+bool Value::operator==(const Value &other) const
+{
+    return data_ == other.data_;
 }
 
 std::string Value::toString() const
@@ -89,16 +107,6 @@ std::string Value::toString() const
     }
 
     return "unknown";
-}
-
-bool Value::operator==(const Value &other) const
-{
-    return data_ == other.data_;
-}
-
-bool Value::operator!=(const Value &other) const
-{
-    return data_ != other.data_;
 }
 
 std::ostream &operator<<(std::ostream &os, const Value &val)

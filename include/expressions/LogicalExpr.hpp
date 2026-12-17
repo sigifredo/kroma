@@ -3,7 +3,7 @@
 #ifndef EXPRESSIONS_LOGICALEXPR_HPP
 #define EXPRESSIONS_LOGICALEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 class LogicalExpr : public Expr

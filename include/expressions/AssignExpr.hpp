@@ -48,7 +48,7 @@
 #ifndef EXPRESSIONS_ASSIGNEXPR_HPP
 #define EXPRESSIONS_ASSIGNEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 /**

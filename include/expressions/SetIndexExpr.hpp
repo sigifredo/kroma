@@ -3,7 +3,7 @@
 #ifndef EXPRESSIONS_SETINDEXEXPR_HPP
 #define EXPRESSIONS_SETINDEXEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 class SetIndexExpr : public Expr

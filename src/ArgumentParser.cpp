@@ -35,9 +35,34 @@ void ArgumentParser::addArgument(const std::vector<std::string> &names,
     argumentList.push_back(arg);
 }
 
-void ArgumentParser::registerBuiltinHelp()
+std::string ArgumentParser::get(const std::string &name) const
 {
-    addArgument({"-h", "--help"}, "Show this help message and exit", false, "", true);
+    auto it = aliasMap.find(name);
+
+    if (it == aliasMap.end())
+    {
+        throw std::runtime_error("Unknown argument: " + name);
+    }
+
+    const auto &arg = it->second;
+    if (arg->isFlag)
+    {
+        return arg->set ? "true" : "false";
+    }
+    else if (arg->set)
+    {
+        return arg->value;
+    }
+    else
+    {
+        return arg->defaultValue;
+    }
+}
+
+bool ArgumentParser::isSet(const std::string &name) const
+{
+    auto it = aliasMap.find(name);
+    return it != aliasMap.end() && it->second->set;
 }
 
 void ArgumentParser::parse(int argc, char *argv[])
@@ -97,52 +122,6 @@ void ArgumentParser::parse(int argc, char *argv[])
     }
 }
 
-void ArgumentParser::handleHelpIfRequested() const
-{
-    const std::vector<std::string> helpFlags = {"-h", "--help"};
-
-    for (const auto &flag : helpFlags)
-    {
-        auto it = aliasMap.find(flag);
-
-        if (it != aliasMap.end() && it->second->set)
-        {
-            printHelp();
-            std::exit(0);
-        }
-    }
-}
-
-bool ArgumentParser::isSet(const std::string &name) const
-{
-    auto it = aliasMap.find(name);
-    return it != aliasMap.end() && it->second->set;
-}
-
-std::string ArgumentParser::get(const std::string &name) const
-{
-    auto it = aliasMap.find(name);
-
-    if (it == aliasMap.end())
-    {
-        throw std::runtime_error("Unknown argument: " + name);
-    }
-
-    const auto &arg = it->second;
-    if (arg->isFlag)
-    {
-        return arg->set ? "true" : "false";
-    }
-    else if (arg->set)
-    {
-        return arg->value;
-    }
-    else
-    {
-        return arg->defaultValue;
-    }
-}
-
 void ArgumentParser::printHelp() const
 {
     std::cout << "Usage: " << programName << " [options] [args]\n\n";
@@ -164,4 +143,25 @@ void ArgumentParser::printHelp() const
             std::cout << " [required]";
         std::cout << "\n";
     }
+}
+
+void ArgumentParser::handleHelpIfRequested() const
+{
+    const std::vector<std::string> helpFlags = {"-h", "--help"};
+
+    for (const auto &flag : helpFlags)
+    {
+        auto it = aliasMap.find(flag);
+
+        if (it != aliasMap.end() && it->second->set)
+        {
+            printHelp();
+            std::exit(0);
+        }
+    }
+}
+
+void ArgumentParser::registerBuiltinHelp()
+{
+    addArgument({"-h", "--help"}, "Show this help message and exit", false, "", true);
 }

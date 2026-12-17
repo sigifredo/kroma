@@ -28,7 +28,7 @@
 #ifndef EXPRESSIONS_EXPR_HPP
 #define EXPRESSIONS_EXPR_HPP
 
-// own
+// kroma
 #include <expressions/ExprVisitor.hpp>
 #include <InterpreterVisitor.hpp>
 #include <Token.hpp>

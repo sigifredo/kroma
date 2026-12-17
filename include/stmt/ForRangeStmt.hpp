@@ -3,7 +3,7 @@
 #ifndef STMT_FORRANGESTMT_HPP
 #define STMT_FORRANGESTMT_HPP
 
-// own
+// kroma
 #include <stmt/Stmt.hpp>
 
 class ForRangeStmt : public Stmt

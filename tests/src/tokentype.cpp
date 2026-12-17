@@ -1,11 +1,11 @@
 
 
+// kroma
+#include <TokenType.hpp>
+
 // catch2
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
-
-// own
-#include <TokenType.hpp>
 
 TEST_CASE("matchToken returns correct TokenType for known lexemes", "[matchToken]")
 {

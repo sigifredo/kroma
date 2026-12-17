@@ -3,7 +3,7 @@
 #ifndef ATSPRINTER_HPP
 #define ATSPRINTER_HPP
 
-// own
+// kroma
 #include <expressions/ExprVisitor.hpp>
 #include <stmt/StmtVisitor.hpp>
 

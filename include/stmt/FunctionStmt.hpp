@@ -3,7 +3,7 @@
 #ifndef STMT_FUNCTIONSTMT_HPP
 #define STMT_FUNCTIONSTMT_HPP
 
-// own
+// kroma
 #include <stmt/VarStmt.hpp>
 #include <Token.hpp>
 

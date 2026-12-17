@@ -4,8 +4,8 @@
 #define SOURCERUNNER_HPP
 
 // std
-#include <string>
 #include <iosfwd>
+#include <string>
 
 class SourceRunner
 {
@@ -20,15 +20,15 @@ public:
 
     explicit SourceRunner(Options opt = Options{}, std::ostream *out = nullptr, std::ostream *err = nullptr);
 
-    int runSource(const std::string &source);
     int runFile(const std::string &path);
+    int runSource(const std::string &source);
 
 private:
-    static std::string readFileOrThrow(const std::string &path);
-
     Options opt_;
     std::ostream *out_;
     std::ostream *err_;
+
+    static std::string readFileOrThrow(const std::string &path);
 };
 
 #endif

@@ -28,7 +28,7 @@
 #ifndef EXPRESSIONS_GROUPINGEXPR_HPP
 #define EXPRESSIONS_GROUPINGEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 /**

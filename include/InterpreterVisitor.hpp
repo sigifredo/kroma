@@ -3,7 +3,7 @@
 #ifndef INTERPRETERVISITOR_HPP
 #define INTERPRETERVISITOR_HPP
 
-// own
+// kroma
 #include <Value.hpp>
 
 // Expr
@@ -28,24 +28,22 @@ class InterpreterVisitor
 {
 public:
     InterpreterVisitor() = default;
+
     virtual ~InterpreterVisitor() = default;
 
-    // --- Expr ---
     virtual Value visitAssignExpr(const AssignExpr &expr) = 0;
     virtual Value visitBinaryExpr(const BinaryExpr &expr) = 0;
+    virtual void visitBlockStmt(const BlockStmt &stmt) = 0;
+    virtual void visitExpressionStmt(const ExpressionStmt &stmt) = 0;
     virtual Value visitFStringExpr(const FStringExpr &expr) = 0;
+    virtual void visitIfStmt(const IfStmt &stmt) = 0;
     virtual Value visitIndexExpr(const IndexExpr &expr) = 0;
     virtual Value visitListExpr(const ListExpr &expr) = 0;
     virtual Value visitLogicalExpr(const LogicalExpr &expr) = 0;
+    virtual void visitPrintStmt(const PrintStmt &stmt) = 0;
     virtual Value visitRangeExpr(const RangeExpr &expr) = 0;
     virtual Value visitUnaryExpr(const UnaryExpr &expr) = 0;
     virtual Value visitVariableExpr(const VariableExpr &expr) = 0;
-
-    // --- Stmt ---
-    virtual void visitBlockStmt(const BlockStmt &stmt) = 0;
-    virtual void visitExpressionStmt(const ExpressionStmt &stmt) = 0;
-    virtual void visitIfStmt(const IfStmt &stmt) = 0;
-    virtual void visitPrintStmt(const PrintStmt &stmt) = 0;
     virtual void visitVarStmt(const VarStmt &stmt) = 0;
 };
 

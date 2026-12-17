@@ -3,7 +3,7 @@
 #ifndef UTILS_HPP
 #define UTILS_HPP
 
-// own
+// kroma
 #include <Value.hpp>
 
 template <class... Ts>

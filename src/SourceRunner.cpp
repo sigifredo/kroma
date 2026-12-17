@@ -2,6 +2,8 @@
 
 // own
 #include <SourceRunner.hpp>
+
+// kroma
 #include <Interpreter.hpp>
 #include <Parser.hpp>
 #include <Scanner.hpp>
@@ -12,6 +14,11 @@
 
 SourceRunner::SourceRunner(Options opt, std::ostream *out, std::ostream *err)
     : opt_(opt), out_(out), err_(err) {}
+
+int SourceRunner::runFile(const std::string &path)
+{
+    return runSource(readFileOrThrow(path));
+}
 
 int SourceRunner::runSource(const std::string &source)
 {
@@ -35,11 +42,6 @@ int SourceRunner::runSource(const std::string &source)
     Interpreter interpreter;
     interpreter.interpret(statements);
     return 0;
-}
-
-int SourceRunner::runFile(const std::string &path)
-{
-    return runSource(readFileOrThrow(path));
 }
 
 std::string SourceRunner::readFileOrThrow(const std::string &path)

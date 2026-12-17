@@ -39,11 +39,9 @@ public:
                      bool isFlag = false);
 
     /**
-     * @brief Parse the command-line arguments.
-     *
-     * @throws std::runtime_error on unknown arguments or missing values.
+     * @brief Get the value of an argument.
      */
-    void parse(int argc, char *argv[]);
+    std::string get(const std::string &name) const;
 
     /**
      * @brief Check if a flag or argument was provided explicitly.
@@ -51,9 +49,11 @@ public:
     bool isSet(const std::string &name) const;
 
     /**
-     * @brief Get the value of an argument.
+     * @brief Parse the command-line arguments.
+     *
+     * @throws std::runtime_error on unknown arguments or missing values.
      */
-    std::string get(const std::string &name) const;
+    void parse(int argc, char *argv[]);
 
     /**
      * @brief Print a help message.

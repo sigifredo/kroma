@@ -26,26 +26,22 @@ public:
     explicit Value(const std::vector<Value> &list);
     explicit Value(std::initializer_list<Value> list);
 
+    bool asBool() const;
+    const std::vector<Value> asList() const;
+    double asNumber() const;
+    const std::string &asString() const;
     bool isBool() const;
     bool isList() const;
     bool isNull() const;
     bool isNumber() const;
     bool isString() const;
-
-    bool asBool() const;
-    const std::vector<Value> asList() const;
-    double asNumber() const;
-    const std::string &asString() const;
-
-    std::string toString() const;
-
+    bool operator!=(const Value &other) const;
+    friend std::ostream &operator<<(std::ostream &os, const Value &val);
     Value &operator=(const Value &other) = default;
     bool operator==(const Value &other) const;
-    bool operator!=(const Value &other) const;
-
+    std::string toString() const;
     template <typename Visitor>
     static Value visit(Visitor &&visitor, const Value &left, const Value &right);
-    friend std::ostream &operator<<(std::ostream &os, const Value &val);
 
 private:
     VariantType data_;
@@ -56,6 +52,7 @@ inline bool Value::isList() const { return std::holds_alternative<std::vector<Va
 inline bool Value::isNull() const { return std::holds_alternative<std::monostate>(data_); }
 inline bool Value::isNumber() const { return std::holds_alternative<double>(data_); }
 inline bool Value::isString() const { return std::holds_alternative<std::string>(data_); }
+
 template <typename Visitor>
 inline Value Value::visit(Visitor &&visitor, const Value &left, const Value &right)
 {

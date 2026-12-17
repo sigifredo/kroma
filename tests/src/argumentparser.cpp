@@ -1,10 +1,10 @@
 
 
+// kroma
+#include <ArgumentParser.hpp>
+
 // catch2
 #include <catch2/catch_test_macros.hpp>
-
-// own
-#include <ArgumentParser.hpp>
 
 TEST_CASE("ArgumentParser can add and parse positional arguments", "[ArgumentParser]")
 {

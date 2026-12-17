@@ -3,7 +3,7 @@
 #ifndef FSTRINGSCANNER_HPP
 #define FSTRINGSCANNER_HPP
 
-// own
+// kroma
 #include <BaseScanner.hpp>
 
 // std

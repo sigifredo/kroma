@@ -3,7 +3,7 @@
 #ifndef EXPRESSIONS_UNARYEXPR_HPP
 #define EXPRESSIONS_UNARYEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 class UnaryExpr : public Expr

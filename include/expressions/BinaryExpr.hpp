@@ -50,7 +50,7 @@
 #ifndef EXPRESSIONS_BINARYEXPR_HPP
 #define EXPRESSIONS_BINARYEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 /**

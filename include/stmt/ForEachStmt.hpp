@@ -3,7 +3,7 @@
 #ifndef STMT_FOREACHSTMT_HPP
 #define STMT_FOREACHSTMT_HPP
 
-// own
+// kroma
 #include <stmt/Stmt.hpp>
 
 class ForEachStmt : public Stmt

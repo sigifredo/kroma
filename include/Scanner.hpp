@@ -3,7 +3,7 @@
 #ifndef SCANNER_HPP
 #define SCANNER_HPP
 
-// own
+// kroma
 #include <BaseScanner.hpp>
 
 // std

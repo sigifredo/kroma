@@ -3,7 +3,7 @@
 #ifndef BASESCANNER_HPP
 #define BASESCANNER_HPP
 
-// own
+// kroma
 #include <Token.hpp>
 
 // std

@@ -3,7 +3,7 @@
 #ifndef EXPRESSIONS_LISTEXPR_HPP
 #define EXPRESSIONS_LISTEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 // std

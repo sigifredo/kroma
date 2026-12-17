@@ -3,7 +3,7 @@
 #ifndef EXPRESSIONS_RANGEEXPR_HPP
 #define EXPRESSIONS_RANGEEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 class RangeExpr : public Expr
@@ -16,9 +16,8 @@ public:
 
     std::string accept(const ExprVisitor &visitor) const override;
     Value accept(InterpreterVisitor &visitor) const override;
-
-    const Expr *start() const;
     const Expr *end() const;
+    const Expr *start() const;
     const Expr *step() const;
 
 private:
@@ -29,8 +28,8 @@ private:
 
 inline std::string RangeExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
 inline Value RangeExpr::accept(InterpreterVisitor &visitor) const { return visitor.visitRangeExpr(*this); }
-inline const Expr *RangeExpr::start() const { return start_.get(); }
 inline const Expr *RangeExpr::end() const { return end_.get(); }
+inline const Expr *RangeExpr::start() const { return start_.get(); }
 inline const Expr *RangeExpr::step() const { return step_.get(); }
 
 #endif

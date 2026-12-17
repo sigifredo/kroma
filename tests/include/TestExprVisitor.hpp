@@ -3,7 +3,7 @@
 #ifndef TEST_TESTEXPRVISITOR_HPP
 #define TEST_TESTEXPRVISITOR_HPP
 
-// own
+// kroma
 #include <expressions/ExprVisitor.hpp>
 
 class TestExprVisitor : public ExprVisitor
