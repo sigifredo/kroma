@@ -6,6 +6,8 @@ message(STATUS "Configuring tests...")
 
 enable_testing()
 
+option(KROMA_FETCH_CATCH2 "Download Catch2 even when a local or installed copy exists" OFF)
+
 # --- Catch2 -------------------------------------------------------------------------------
 # Order of preference: a local copy in third_party/Catch2, an installed Catch2 v3, a download.
 if(EXISTS ${PROJECT_SOURCE_DIR}/third_party/Catch2/CMakeLists.txt AND NOT KROMA_FETCH_CATCH2)
