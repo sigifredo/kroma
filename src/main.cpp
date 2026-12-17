@@ -1,7 +1,8 @@
 
 
-// own
+// kroma
 #include <ArgumentParser.hpp>
+#include <ExitCode.hpp>
 #include <REPL.hpp>
 #include <ReplController.hpp>
 #include <SourceRunner.hpp>
@@ -14,8 +15,10 @@ int main(int argc, char **argv)
 {
     ArgumentParser args(PROJECT_NAME);
 
-    args.addArgument({"filename"}, "Input file to read");
-    args.addArgument({"-d", "--debug"}, "Mostrar mensajes de debug", false, "", true);
+    args.addArgument({"filename"}, "Kroma file to run; the REPL starts if omitted");
+    args.addArgument({"-e", "--eval"}, "Run the given code instead of a file");
+    args.addArgument({"-d", "--debug"}, "Print the tokens and the syntax tree", false, "", true);
+    args.addArgument({"-V", "--version"}, "Print the version and exit", false, "", true);
 
     try
     {
@@ -23,44 +26,58 @@ int main(int argc, char **argv)
     }
     catch (const std::exception &ex)
     {
-        std::cerr << "Error: " << ex.what() << "\n";
+        std::cerr << "Error: " << ex.what() << "\n\n";
         args.printHelp();
-        return 1;
+        return ExitUsage;
     }
 
-    std::string filename = args.get("filename");
-
-    if (filename.empty())
+    if (args.helpRequested())
     {
-        std::cout << PROJECT_NAME " v" PROJECT_VERSION "\n";
-        std::cout << "Welcome to kroma!\n\n";
-
-        REPL repl;
-        ReplController controller;
-
-        controller.setShowDebug(args.isSet("-d"));
-
-        repl.addListener(&controller);
-        repl.run();
+        args.printHelp();
+        return ExitOk;
     }
-    else
-    {
-        SourceRunner::Options opt;
-        opt.debugTokens = args.isSet("-d");
-        opt.debugAST = args.isSet("-d");
 
+    if (args.isSet("--version"))
+    {
+        std::cout << PROJECT_NAME " " PROJECT_VERSION "\n";
+        return ExitOk;
+    }
+
+    const std::string filename = args.get("filename");
+    const bool hasEval = args.isSet("--eval");
+
+    if (hasEval && !filename.empty())
+    {
+        std::cerr << "Error: --eval and a file name cannot be used together\n";
+        return ExitUsage;
+    }
+
+    SourceRunner::Options opt;
+    opt.debugTokens = args.isSet("-d");
+    opt.debugAST = args.isSet("-d");
+
+    if (hasEval)
+    {
         SourceRunner runner(opt, &std::cout, &std::cerr);
-
-        try
-        {
-            return runner.runFile(filename);
-        }
-        catch (const std::exception &e)
-        {
-            std::cerr << e.what() << "\n";
-            return 1;
-        }
+        return runner.runSource(args.get("--eval"), "<eval>");
     }
 
-    return 0;
+    if (!filename.empty())
+    {
+        SourceRunner runner(opt, &std::cout, &std::cerr);
+        return runner.runFile(filename);
+    }
+
+    std::cout << PROJECT_NAME " " PROJECT_VERSION "\n";
+    std::cout << "Welcome to kroma! Type 'exit' or press Ctrl+D to leave.\n\n";
+
+    REPL repl;
+    ReplController controller;
+
+    controller.setShowDebug(args.isSet("-d"));
+
+    repl.addListener(&controller);
+    repl.run();
+
+    return ExitOk;
 }

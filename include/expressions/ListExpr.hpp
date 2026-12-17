@@ -3,7 +3,7 @@
 #ifndef EXPRESSIONS_LISTEXPR_HPP
 #define EXPRESSIONS_LISTEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 // std
@@ -18,7 +18,6 @@ public:
 
     std::string accept(const ExprVisitor &visitor) const override;
     Value accept(InterpreterVisitor &visitor) const override;
-
     const std::vector<std::unique_ptr<Expr>> &elements() const;
 
 private:

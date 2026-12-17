@@ -3,7 +3,7 @@
 #ifndef EXPRESSIONS_LITERALEXPR_HPP
 #define EXPRESSIONS_LITERALEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 class LiteralExpr : public Expr
@@ -13,7 +13,6 @@ public:
 
     std::string accept(const ExprVisitor &visitor) const override;
     Value accept(InterpreterVisitor &visitor) const override;
-
     const Value &value() const;
 
 private:

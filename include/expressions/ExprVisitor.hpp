@@ -42,6 +42,7 @@ class ListExpr;
 class LiteralExpr;
 class LogicalExpr;
 class RangeExpr;
+class SetIndexExpr;
 class UnaryExpr;
 class VariableExpr;
 
@@ -90,6 +91,7 @@ public:
      * @{
      */
     virtual std::string visit(const AssignExpr &expr) const = 0;   ///< Visita una expresión de asignación.
+
     virtual std::string visit(const BinaryExpr &expr) const = 0;   ///< Visita una expresión binaria.
     virtual std::string visit(const CallExpr &expr) const = 0;     ///< Visita una llamada a función.
     virtual std::string visit(const FStringExpr &expr) const = 0;  ///< Visita una interpolación de string (f-string).
@@ -100,6 +102,7 @@ public:
     virtual std::string visit(const LiteralExpr &expr) const = 0;  ///< Visita un literal (número, texto, etc.).
     virtual std::string visit(const LogicalExpr &expr) const = 0;  ///< Visita una expresión lógica (and, or).
     virtual std::string visit(const RangeExpr &expr) const = 0;    ///< Visita una expresión de rango (a..b).
+    virtual std::string visit(const SetIndexExpr &expr) const = 0; ///< Visita una asignación por índice.
     virtual std::string visit(const UnaryExpr &expr) const = 0;    ///< Visita una expresión unaria.
     virtual std::string visit(const VariableExpr &expr) const = 0; ///< Visita una variable.
     /** @} */

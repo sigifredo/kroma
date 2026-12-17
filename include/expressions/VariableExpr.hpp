@@ -3,7 +3,7 @@
 #ifndef EXPRESSIONS_VARIABLEEXPR_HPP
 #define EXPRESSIONS_VARIABLEEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 class VariableExpr : public Expr
@@ -13,7 +13,6 @@ public:
 
     std::string accept(const ExprVisitor &visitor) const override;
     Value accept(InterpreterVisitor &visitor) const override;
-
     const Token &name() const;
 
 private:

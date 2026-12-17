@@ -1,31 +1,35 @@
 
 
-#ifndef ATSPRINTER_HPP
-#define ATSPRINTER_HPP
+#ifndef ASTPRINTER_HPP
+#define ASTPRINTER_HPP
 
-// own
+// kroma
 #include <expressions/ExprVisitor.hpp>
 #include <stmt/StmtVisitor.hpp>
 
 // std
-#include <vector>
+#include <string>
 
 class Expr;
 class Stmt;
 
 /**
- * Abstract Syntax Tree Printer
+ * @class ASTPrinter
+ * @brief Renders an abstract syntax tree as text (used by the `-d` option and by the tests).
+ *
+ * Expressions print as `[kind ...]` and statements as `(kind ...)`.
  */
-class ATSPrinter : public ExprVisitor, public StmtVisitor
+class ASTPrinter : public ExprVisitor, public StmtVisitor
 {
 public:
-    ATSPrinter() = default;
+    ASTPrinter() = default;
 
     std::string print(const Expr *expr) const;
-    std::string print(const Stmt *stmt);
+    std::string print(const Stmt *stmt) const;
 
     // --- ExprVisitor ---
     std::string visit(const AssignExpr &expr) const override;
+
     std::string visit(const BinaryExpr &expr) const override;
     std::string visit(const CallExpr &expr) const override;
     std::string visit(const FStringExpr &expr) const override;
@@ -36,16 +40,18 @@ public:
     std::string visit(const LiteralExpr &expr) const override;
     std::string visit(const LogicalExpr &expr) const override;
     std::string visit(const RangeExpr &expr) const override;
+    std::string visit(const SetIndexExpr &expr) const override;
     std::string visit(const UnaryExpr &expr) const override;
     std::string visit(const VariableExpr &expr) const override;
 
     // --- StmtVisitor ---
     std::string visitBlockStmt(const BlockStmt &stmt) const override;
-    std::string visitClassStmt(const ClassStmt &stmt) override;
+
+    std::string visitClassStmt(const ClassStmt &stmt) const override;
     std::string visitExpressionStmt(const ExpressionStmt &stmt) const override;
-    std::string visitForEachStmt(const ForEachStmt &stmt) override;
-    std::string visitForRangeStmt(const ForRangeStmt &stmt) override;
-    std::string visitFunctionStmt(const FunctionStmt &stmt) override;
+    std::string visitForEachStmt(const ForEachStmt &stmt) const override;
+    std::string visitForRangeStmt(const ForRangeStmt &stmt) const override;
+    std::string visitFunctionStmt(const FunctionStmt &stmt) const override;
     std::string visitIfStmt(const IfStmt &stmt) const override;
     std::string visitPrintStmt(const PrintStmt &stmt) const override;
     std::string visitReturnStmt(const ReturnStmt &stmt) const override;

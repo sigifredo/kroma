@@ -1,10 +1,10 @@
 
 
+// kroma
+#include <ArgumentParser.hpp>
+
 // catch2
 #include <catch2/catch_test_macros.hpp>
-
-// own
-#include <ArgumentParser.hpp>
 
 TEST_CASE("ArgumentParser can add and parse positional arguments", "[ArgumentParser]")
 {
@@ -78,4 +78,51 @@ TEST_CASE("ArgumentParser parses multiple arguments and flags", "[ArgumentParser
 
     REQUIRE(parser.isSet("-v"));
     REQUIRE(parser.get("-v") == "true");
+}
+
+TEST_CASE("ArgumentParser reports help instead of exiting", "[ArgumentParser]")
+{
+    ArgumentParser parser("test_program");
+    parser.addArgument({"filename"}, "Input file", true);
+
+    const char *argv[] = {"test_program", "--help"};
+    parser.parse(2, const_cast<char **>(argv));
+
+    REQUIRE(parser.helpRequested());
+}
+
+TEST_CASE("ArgumentParser rejects unknown options instead of taking them as positionals", "[ArgumentParser]")
+{
+    ArgumentParser parser("test_program");
+    parser.addArgument({"filename"}, "Input file");
+
+    const char *argv[] = {"test_program", "--version"};
+    REQUIRE_THROWS_AS(parser.parse(2, const_cast<char **>(argv)), std::runtime_error);
+}
+
+TEST_CASE("ArgumentParser treats everything after -- as positional", "[ArgumentParser]")
+{
+    ArgumentParser parser("test_program");
+    parser.addArgument({"filename"}, "Input file");
+
+    const char *argv[] = {"test_program", "--", "-weird-name.kro"};
+    parser.parse(3, const_cast<char **>(argv));
+
+    REQUIRE(parser.get("filename") == "-weird-name.kro");
+}
+
+TEST_CASE("ArgumentParser options with a value", "[ArgumentParser]")
+{
+    ArgumentParser parser("test_program");
+    parser.addArgument({"-e", "--eval"}, "Code");
+
+    const char *argv[] = {"test_program", "-e", "print 1;"};
+    parser.parse(3, const_cast<char **>(argv));
+
+    REQUIRE(parser.get("--eval") == "print 1;");
+
+    const char *missing[] = {"test_program", "-e"};
+    ArgumentParser other("test_program");
+    other.addArgument({"-e", "--eval"}, "Code");
+    REQUIRE_THROWS_AS(other.parse(2, const_cast<char **>(missing)), std::runtime_error);
 }

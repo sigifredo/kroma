@@ -28,7 +28,7 @@
 #ifndef EXPRESSIONS_FSTRINGEXPR_HPP
 #define EXPRESSIONS_FSTRINGEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 /**
@@ -96,8 +96,6 @@ public:
 private:
     std::vector<std::unique_ptr<Expr>> parts_; ///< Lista de subexpresiones (texto y expresiones embebidas).
 };
-
-// Implementaciones inline
 
 inline std::string FStringExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
 inline Value FStringExpr::accept(InterpreterVisitor &visitor) const { return visitor.visitFStringExpr(*this); }

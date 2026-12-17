@@ -1,13 +1,13 @@
 
 
+// kroma
+#include <expressions/LiteralExpr.hpp>
+#include <stmt/VarStmt.hpp>
+#include <TestStmtVisitor.hpp>
+
 // catch2
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
-
-// own
-#include <stmt/VarStmt.hpp>
-#include <expressions/LiteralExpr.hpp>
-#include <TestStmtVisitor.hpp>
 
 // std
 #include <memory>

@@ -1,25 +1,20 @@
 
 
-#ifndef ERROR_VALUEERROR_HPP
-#define ERROR_VALUEERROR_HPP
+#ifndef ERRORS_VALUEERROR_HPP
+#define ERRORS_VALUEERROR_HPP
 
-// std
-#include <iostream>
-#include <string>
+// kroma
+#include <errors/RuntimeError.hpp>
 
-class ValueError : public std::runtime_error
+/**
+ * @class ValueError
+ * @brief Raised when a value is used with the wrong type or has an invalid content.
+ */
+class ValueError : public RuntimeError
 {
 public:
-    explicit ValueError(const std::string &message) : std::runtime_error("[ValueError] " + message), message_("[Value Error] " + message) {}
-
-    const std::string &message() const noexcept;
-    void print() const noexcept;
-
-private:
-    std::string message_;
+    explicit ValueError(const std::string &message, const int &line = 0, const int &column = 0)
+        : RuntimeError(message, line, column) {}
 };
-
-inline const std::string &ValueError::message() const noexcept { return message_; }
-inline void ValueError::print() const noexcept { std::cerr << message() << std::endl; }
 
 #endif

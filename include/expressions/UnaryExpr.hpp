@@ -3,7 +3,7 @@
 #ifndef EXPRESSIONS_UNARYEXPR_HPP
 #define EXPRESSIONS_UNARYEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 class UnaryExpr : public Expr
@@ -13,7 +13,6 @@ public:
 
     std::string accept(const ExprVisitor &visitor) const override;
     Value accept(InterpreterVisitor &visitor) const override;
-
     const Token &op() const;
     const Expr *right() const;
 

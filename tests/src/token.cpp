@@ -1,10 +1,10 @@
 
 
+// kroma
+#include <Token.hpp>
+
 // catch2
 #include <catch2/catch_test_macros.hpp>
-
-// own
-#include <Token.hpp>
 
 TEST_CASE("Token constructor and getters", "[Token]")
 {

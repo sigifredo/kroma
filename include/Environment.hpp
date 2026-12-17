@@ -3,7 +3,7 @@
 #ifndef ENVIRONMENT_HPP
 #define ENVIRONMENT_HPP
 
-// own
+// kroma
 #include <Value.hpp>
 
 // std
@@ -41,8 +41,10 @@ public:
      * @param name Variable name.
      * @param value Variable value.
      * @param isConst Define if the variable is constant.
+     * @param allowRedefine If true, an existing variable of this scope is replaced instead of raising an error.
+     * @throws RuntimeError if the variable already exists in this scope and `allowRedefine` is false.
      */
-    void define(const std::string &name, Value value, bool isConst);
+    void define(const std::string &name, Value value, bool isConst, bool allowRedefine = false);
 
     /**
      * @brief Retrieves a variable's value.
@@ -59,8 +61,8 @@ private:
         bool isConst = false;
     };
 
-    std::unordered_map<std::string, VariableBinding> values_; ///< Variable map.
     std::shared_ptr<Environment> enclosing_;                  ///< Optional parent scope.
+    std::unordered_map<std::string, VariableBinding> values_; ///< Variable map.
 };
 
 #endif

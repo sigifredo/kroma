@@ -28,7 +28,7 @@
 #ifndef EXPRESSIONS_EXPR_HPP
 #define EXPRESSIONS_EXPR_HPP
 
-// own
+// kroma
 #include <expressions/ExprVisitor.hpp>
 #include <InterpreterVisitor.hpp>
 #include <Token.hpp>
@@ -75,7 +75,6 @@ public:
      *
      */
     virtual Value accept(InterpreterVisitor &visitor) const = 0;
-
     // Futuras extensiones (si se desea exponer API directa):
     // virtual Value evaluate() const = 0;
     // virtual std::string toString() const = 0;

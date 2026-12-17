@@ -1,14 +1,6 @@
-
-
 if(APPLE)
-    message(STATUS "Configuración para macOS")
+    message(STATUS "Configuring for macOS")
 
-    # Establecer compiladores predeterminados (si no se definieron antes)
-    if(NOT DEFINED CMAKE_C_COMPILER)
-        set(CMAKE_C_COMPILER "/usr/bin/clang" CACHE STRING "" FORCE)
-    endif()
-
-    if(NOT DEFINED CMAKE_CXX_COMPILER)
-        set(CMAKE_CXX_COMPILER "/usr/bin/clang++" CACHE STRING "" FORCE)
-    endif()
+    # Homebrew installs GNU readline outside the default search paths (it is keg-only).
+    list(APPEND CMAKE_PREFIX_PATH /opt/homebrew/opt/readline /usr/local/opt/readline)
 endif()

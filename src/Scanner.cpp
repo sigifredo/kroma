@@ -4,30 +4,64 @@
 #include <Scanner.hpp>
 
 // std
-#include <iostream>
+#include <cerrno>
+#include <cmath>
+#include <cstdlib>
+
+namespace
+{
+    bool isDigit(const char &c)
+    {
+        return c >= '0' && c <= '9';
+    }
+
+    // Bytes >= 0x80 belong to UTF-8 sequences, so they are accepted inside identifiers.
+    bool isIdentifierStart(const char &c)
+    {
+        const unsigned char u = static_cast<unsigned char>(c);
+        return (u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || u == '_' || u >= 0x80;
+    }
+
+    bool isIdentifierPart(const char &c)
+    {
+        return isIdentifierStart(c) || isDigit(c);
+    }
+
+    bool isWhitespace(const char &c)
+    {
+        return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f' || c == '\v';
+    }
+}
 
 std::vector<Token> Scanner::scanTokens()
 {
     while (!isAtEnd())
         scanToken();
 
+    startLine_ = line();
+    startColumn_ = column();
     addToken(TokenType::_EOF, "", Value());
-    return {tokens.begin(), tokens.end()};
+
+    return tokens_;
 }
 
 void Scanner::addToken(const TokenType &type, const std::string &lexeme, const Value &value)
 {
-    tokens.emplace_back(type, lexeme, value, line());
+    tokens_.emplace_back(type, lexeme, value, startLine_, startColumn_);
+}
+
+void Scanner::error(const std::string &message, const int &line, const int &column)
+{
+    errors_.emplace_back(message, line, column);
 }
 
 void Scanner::scanIdentifier(const char &firstChar)
 {
     std::string value(1, firstChar);
 
-    while (!isAtEnd() && (std::isalnum(peek()) || peek() == '_'))
+    while (!isAtEnd() && isIdentifierPart(peek()))
         value += advance();
 
-    // Verificar si es palabra clave
     if (auto type = matchToken(value))
         addToken(type.value(), value, Value());
     else
@@ -38,53 +72,75 @@ void Scanner::scanNumber(const char &firstDigit)
 {
     std::string value(1, firstDigit);
 
-    auto consumeWhile = [&](auto condition)
+    auto consumeDigits = [&]()
     {
-        while (!isAtEnd() && condition(peek()))
+        while (!isAtEnd() && isDigit(peek()))
             value += advance();
     };
 
-    consumeWhile([](char c)
-                 { return std::isdigit(c); });
+    consumeDigits();
 
-    // Comprobamos si hay parte decimal
-    if (!isAtEnd() && peek() == '.' && std::isdigit(peekNext()))
+    // Fractional part: only if a digit follows the dot (so `1..3` is a range).
+    if (peek() == '.' && isDigit(peekNext()))
     {
-        value += advance(); // consumir '.'
-
-        consumeWhile([](char c)
-                     { return std::isdigit(c); });
+        value += advance();
+        consumeDigits();
     }
 
-    addToken(TokenType::NUMBER, value, Value(std::stod(value)));
+    // Exponent: `e` or `E`, an optional sign and at least one digit.
+    if (peek() == 'e' || peek() == 'E')
+    {
+        const bool signedExponent = (peekNext() == '+' || peekNext() == '-');
+        const size_t digitPos = current() + (signedExponent ? 2 : 1);
+
+        if (digitPos < source().size() && isDigit(source()[digitPos]))
+        {
+            value += advance();
+
+            if (signedExponent)
+                value += advance();
+
+            consumeDigits();
+        }
+    }
+
+    errno = 0;
+    const double number = std::strtod(value.c_str(), nullptr);
+
+    if (errno == ERANGE && std::isinf(number))
+    {
+        error("Number literal '" + value + "' is out of range.", startLine_, startColumn_);
+        return;
+    }
+
+    addToken(TokenType::NUMBER, value, Value(number));
 }
 
 void Scanner::scanString(const char &delimiter, const bool &isFString)
 {
     std::string value;
+    const int stringLine = startLine_;
+    const int stringColumn = startColumn_;
 
     while (!isAtEnd())
     {
-        char c = advance();
+        const char c = advance();
 
         if (c == delimiter)
         {
-            if (isFString)
-                addToken(TokenType::FSTRING, value, Value(value));
-            else
-                addToken(TokenType::STRING, value, Value(value));
+            addToken(isFString ? TokenType::FSTRING : TokenType::STRING, value, Value(value));
             return;
         }
 
         if (c == '\\')
         {
             if (isAtEnd())
-            {
-                std::cerr << "[Error] Incomplete escape sequence at end of input\n";
-                return;
-            }
+                break;
 
-            char next = advance();
+            const int escapeLine = line();
+            const int escapeColumn = column() - 1;
+            const char next = advance();
+
             switch (next)
             {
             case 'n':
@@ -92,6 +148,12 @@ void Scanner::scanString(const char &delimiter, const bool &isFString)
                 break;
             case 't':
                 value += '\t';
+                break;
+            case 'r':
+                value += '\r';
+                break;
+            case '0':
+                value += '\0';
                 break;
             case '"':
                 value += '"';
@@ -106,14 +168,14 @@ void Scanner::scanString(const char &delimiter, const bool &isFString)
                 newLine();
                 break;
             default:
-                std::cerr << "[Error] Unknown escape sequence: \\" << next << " at line " << line() << "\n";
+                error(std::string("Unknown escape sequence '\\") + next + "'.", escapeLine, escapeColumn);
                 break;
             }
         }
         else if (c == '\n')
         {
-            std::cerr << "[Error] Unterminated string (newline) at line " << line() << "\n";
             newLine();
+            error("Unterminated string: strings cannot span several lines.", stringLine, stringColumn);
             return;
         }
         else
@@ -122,17 +184,29 @@ void Scanner::scanString(const char &delimiter, const bool &isFString)
         }
     }
 
-    std::cerr << "[Error] Unterminated string at end of file\n";
+    error("Unterminated string.", stringLine, stringColumn);
 }
 
 void Scanner::scanToken()
 {
-    char c = advance();
+    startLine_ = line();
+    startColumn_ = column();
 
-    if (std::isspace(c))
+    const char c = advance();
+
+    if (isWhitespace(c))
     {
         if (c == '\n')
             newLine();
+
+        return;
+    }
+
+    if (c == '#')
+    {
+        while (!isAtEnd() && peek() != '\n')
+            advance();
+
         return;
     }
 
@@ -142,7 +216,7 @@ void Scanner::scanToken()
         return;
     }
 
-    if (std::isdigit(c))
+    if (isDigit(c))
     {
         scanNumber(c);
         return;
@@ -154,26 +228,28 @@ void Scanner::scanToken()
         return;
     }
 
-    if (std::isalpha(c) || c == '_')
+    if (isIdentifierStart(c))
     {
         scanIdentifier(c);
         return;
     }
 
-    std::string twoChar = std::string(1, c) + peek();
+    const std::string twoChar = std::string(1, c) + peek();
+
     if (auto type = matchToken(twoChar))
     {
-        advance(); // consumir segundo carácter
+        advance();
         addToken(type.value(), twoChar, Value());
         return;
     }
 
-    std::string oneChar(1, c);
+    const std::string oneChar(1, c);
+
     if (auto type = matchToken(oneChar))
     {
         addToken(type.value(), oneChar, Value());
         return;
     }
 
-    std::cerr << "[Error] Unknown token: '" << c << "' at line " << line() << "\n";
+    error("Unknown character '" + oneChar + "'.", startLine_, startColumn_);
 }

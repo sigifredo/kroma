@@ -28,7 +28,7 @@
 #ifndef EXPRESSIONS_GETEXPR_HPP
 #define EXPRESSIONS_GETEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 /**
@@ -69,7 +69,7 @@ public:
      *
      */
     GetExpr(std::unique_ptr<Expr> object, const Token &name)
-        : object_(std::move(object)), name_(name) {}
+        : name_(name), object_(std::move(object)) {}
 
     /**
      * @brief Acepta un visitante que genera una representación textual del AST.
@@ -92,14 +92,6 @@ public:
     Value accept(InterpreterVisitor &visitor) const override;
 
     /**
-     * @brief Devuelve la expresión que representa el objeto al que se accede.
-     *
-     * @return Puntero constante a la expresión del objeto.
-     *
-     */
-    const Expr *object() const;
-
-    /**
      * @brief Devuelve el token con el nombre del atributo o método accedido.
      *
      * @return Referencia constante al token del nombre.
@@ -107,17 +99,22 @@ public:
      */
     const Token &name() const;
 
+    /**
+     * @brief Devuelve la expresión que representa el objeto al que se accede.
+     *
+     * @return Puntero constante a la expresión del objeto.
+     *
+     */
+    const Expr *object() const;
+
 private:
-    std::unique_ptr<Expr> object_; ///< Expresión que representa el objeto base.
     Token name_;                   ///< Token del nombre de la propiedad o método accedido.
+    std::unique_ptr<Expr> object_; ///< Expresión que representa el objeto base.
 };
 
-// Implementaciones inline
-
 inline std::string GetExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
-#warning "Implementar método GetExpr::accept(InterpreterVisitor &) correctamente"
-inline Value GetExpr::accept(InterpreterVisitor &visitor) const { return Value("visitor.visitGetExpr(*this)"); }
-inline const Expr *GetExpr::object() const { return object_.get(); }
+inline Value GetExpr::accept(InterpreterVisitor &visitor) const { return visitor.visitGetExpr(*this); }
 inline const Token &GetExpr::name() const { return name_; }
+inline const Expr *GetExpr::object() const { return object_.get(); }
 
 #endif

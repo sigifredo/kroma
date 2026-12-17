@@ -3,7 +3,7 @@
 #ifndef STMT_HPP
 #define STMT_HPP
 
-// own
+// kroma
 #include <InterpreterVisitor.hpp>
 #include <stmt/StmtVisitor.hpp>
 

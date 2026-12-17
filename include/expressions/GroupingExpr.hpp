@@ -28,7 +28,7 @@
 #ifndef EXPRESSIONS_GROUPINGEXPR_HPP
 #define EXPRESSIONS_GROUPINGEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 /**
@@ -93,11 +93,8 @@ private:
     std::unique_ptr<Expr> expression_; ///< Expresión contenida dentro de los paréntesis.
 };
 
-// Implementaciones inline
-
 inline std::string GroupingExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
-#warning "Implementar método GroupingExpr::accept(InterpreterVisitor &) correctamente"
-inline Value GroupingExpr::accept(InterpreterVisitor &visitor) const { return Value("visitor.visitGroupingExpr(*this)"); }
+inline Value GroupingExpr::accept(InterpreterVisitor &visitor) const { return visitor.visitGroupingExpr(*this); }
 inline const Expr *GroupingExpr::expression() const { return expression_.get(); }
 
 #endif

@@ -1,11 +1,11 @@
 
 
+// kroma
+#include <Value.hpp>
+
 // catch2
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
-
-// own
-#include <Value.hpp>
 
 TEST_CASE("Value supports empty construction", "[Value]")
 {
@@ -127,4 +127,59 @@ TEST_CASE("Value supports toString()", "[Value]")
 
     Value v7({1, 2});
     REQUIRE(v7.toString() == "[1, 2]");
+}
+
+TEST_CASE("Value: truthiness", "[Value]")
+{
+    REQUIRE_FALSE(Value().isTruthy());
+    REQUIRE_FALSE(Value(false).isTruthy());
+    REQUIRE(Value(true).isTruthy());
+    REQUIRE(Value(0).isTruthy());
+    REQUIRE(Value("").isTruthy());
+    REQUIRE(Value({}).isTruthy());
+}
+
+TEST_CASE("Value: booleans and numbers are different types", "[Value]")
+{
+    REQUIRE(Value(true).isBool());
+    REQUIRE_FALSE(Value(true).isNumber());
+    REQUIRE(Value(true) != Value(1));
+    REQUIRE(Value(false) != Value());
+}
+
+TEST_CASE("Value: lists have reference semantics", "[Value]")
+{
+    Value a({Value(1), Value(2)});
+    Value b = a;
+
+    b.mutableList()[0] = Value(9);
+
+    REQUIRE(a.asList()[0] == Value(9));
+    REQUIRE(a == b);
+}
+
+TEST_CASE("Value: list equality compares contents", "[Value]")
+{
+    REQUIRE(Value({Value(1), Value({Value(2)})}) == Value({Value(1), Value({Value(2)})}));
+    REQUIRE(Value({Value(1)}) != Value({Value(2)}));
+    REQUIRE(Value({Value(1)}) != Value({Value(1), Value(1)}));
+}
+
+TEST_CASE("Value: number formatting", "[Value]")
+{
+    REQUIRE(Value(0.1 + 0.2).toString() == "0.3");
+    REQUIRE(Value(-0.0).toString() == "0");
+    REQUIRE(Value(1e-7).toString() == "1e-07");
+    REQUIRE(Value(1.5).toString() == "1.5");
+    REQUIRE(Value(1e21).toString() == "1e+21");
+    REQUIRE(Value(-12.0).toString() == "-12");
+}
+
+TEST_CASE("Value: type names", "[Value]")
+{
+    REQUIRE(std::string(Value().typeName()) == "null");
+    REQUIRE(std::string(Value(true).typeName()) == "bool");
+    REQUIRE(std::string(Value(1).typeName()) == "number");
+    REQUIRE(std::string(Value("a").typeName()) == "string");
+    REQUIRE(std::string(Value({}).typeName()) == "list");
 }

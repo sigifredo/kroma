@@ -1,12 +1,12 @@
 
 
+// kroma
+#include <Environment.hpp>
+#include <errors/RuntimeError.hpp>
+
 // catch2
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
-
-// own
-#include <Environment.hpp>
-#include <errors/RuntimeError.hpp>
 
 TEST_CASE("Environment can define and retrieve variables", "[Environment]")
 {

@@ -1,25 +1,26 @@
 
+
 // own
 #include <Interpreter.hpp>
-#include <Utils.hpp>
 
-// own errors
+// kroma
+#include <errors/IndexError.hpp>
 #include <errors/RuntimeError.hpp>
 #include <errors/ValueError.hpp>
-
-// Expressions
 #include <expressions/AssignExpr.hpp>
 #include <expressions/BinaryExpr.hpp>
+#include <expressions/CallExpr.hpp>
 #include <expressions/Expr.hpp>
 #include <expressions/FStringExpr.hpp>
+#include <expressions/GetExpr.hpp>
+#include <expressions/GroupingExpr.hpp>
 #include <expressions/IndexExpr.hpp>
 #include <expressions/ListExpr.hpp>
 #include <expressions/LogicalExpr.hpp>
 #include <expressions/RangeExpr.hpp>
+#include <expressions/SetIndexExpr.hpp>
 #include <expressions/UnaryExpr.hpp>
 #include <expressions/VariableExpr.hpp>
-
-// Stmts
 #include <stmt/BlockStmt.hpp>
 #include <stmt/ExpressionStmt.hpp>
 #include <stmt/IfStmt.hpp>
@@ -27,37 +28,152 @@
 #include <stmt/VarStmt.hpp>
 
 // std
+#include <algorithm>
 #include <cmath>
 
-static double asNumberChecked(const Value &v, const std::string &what)
+namespace
 {
-    if (!v.isNumber())
-        throw ValueError(what + " debe ser un número. Recibido: " + v.toString());
-    double d = v.asNumber();
-    if (!std::isfinite(d))
-        throw ValueError(what + " no puede ser NaN/Inf. Recibido: " + v.toString());
-    return d;
+    /// Largest number of elements a range may materialize.
+    constexpr std::size_t MaxRangeElements = 5'000'000;
+
+    bool isAlmostInt(const double &x)
+    {
+        const double r = std::round(x);
+        return std::abs(x - r) <= 1e-9 * std::max(1.0, std::abs(x));
+    }
+
+    [[noreturn]] void fail(const Token &token, const std::string &message)
+    {
+        throw RuntimeError(message, token.line(), token.column());
+    }
+
+    /// Adds the location of `token` to an error raised without one (for example by `Environment`).
+    [[noreturn]] void rethrowAt(const RuntimeError &error, const Token &token)
+    {
+        if (error.line() > 0)
+            throw error;
+
+        throw RuntimeError(error.message(), token.line(), token.column());
+    }
+
+    double finiteNumber(const Value &v, const std::string &what, const Token &token)
+    {
+        if (!v.isNumber())
+            fail(token, what + " must be a number, got " + v.typeName() + " '" + v.toString() + "'.");
+
+        const double d = v.asNumber();
+
+        if (!std::isfinite(d))
+            fail(token, what + " cannot be NaN or infinite, got '" + v.toString() + "'.");
+
+        return d;
+    }
+
+    /// Converts a Kroma index (negative values count from the end) into a valid position of a list of `size` elements.
+    std::size_t resolveIndex(const Value &indexValue, const std::size_t &size, const Token &token)
+    {
+        const double d = finiteNumber(indexValue, "List index", token);
+
+        if (!isAlmostInt(d))
+            fail(token, "List index must be an integer, got '" + indexValue.toString() + "'.");
+
+        long long idx = std::llround(d);
+        const long long n = static_cast<long long>(size);
+        const long long original = idx;
+
+        if (idx < 0)
+            idx += n;
+
+        if (idx < 0 || idx >= n)
+            throw IndexError("Index " + std::to_string(original) + " is out of range for a list of length " + std::to_string(size) + ".", token.line(), token.column());
+
+        return static_cast<std::size_t>(idx);
+    }
+
+    Value numericOperation(const Token &op, const Value &left, const Value &right)
+    {
+        if (!left.isNumber() || !right.isNumber())
+            fail(op, "Operands of '" + op.lexeme() + "' must be numbers, got " + left.typeName() + " and " + right.typeName() + ".");
+
+        const double a = left.asNumber();
+        const double b = right.asNumber();
+
+        switch (op.type())
+        {
+        case TokenType::MINUS:
+            return Value(a - b);
+        case TokenType::STAR:
+            return Value(a * b);
+        case TokenType::SLASH:
+            if (b == 0)
+                fail(op, "Division by zero.");
+            return Value(a / b);
+        case TokenType::PERCENT:
+        {
+            if (b == 0)
+                fail(op, "Modulo by zero.");
+
+            // The result takes the sign of the divisor (like Python), which is handy for wrapping coordinates.
+            double r = std::fmod(a, b);
+
+            if (r != 0 && ((r < 0) != (b < 0)))
+                r += b;
+
+            return Value(r);
+        }
+        default:
+            fail(op, "Unknown binary operator '" + op.lexeme() + "'.");
+        }
+    }
+
+    Value orderingOperation(const Token &op, const Value &left, const Value &right)
+    {
+        int cmp = 0;
+        bool unordered = false;
+
+        if (left.isNumber() && right.isNumber())
+        {
+            const double a = left.asNumber();
+            const double b = right.asNumber();
+            unordered = std::isnan(a) || std::isnan(b);
+            cmp = (a < b) ? -1 : (a > b ? 1 : 0);
+        }
+        else if (left.isString() && right.isString())
+        {
+            cmp = left.asString().compare(right.asString());
+        }
+        else
+        {
+            fail(op, "Operands of '" + op.lexeme() + "' must be two numbers or two strings, got " + left.typeName() + " and " + right.typeName() + ".");
+        }
+
+        if (unordered)
+            return Value(false);
+
+        switch (op.type())
+        {
+        case TokenType::GREATER:
+            return Value(cmp > 0);
+        case TokenType::GREATER_EQUAL:
+            return Value(cmp >= 0);
+        case TokenType::LESS:
+            return Value(cmp < 0);
+        default:
+            return Value(cmp <= 0);
+        }
+    }
 }
 
-static bool isAlmostInt(const double &x)
-{
-    double r = std::round(x);
-    return std::abs(x - r) <= 1e-9 * std::max(1.0, std::abs(x));
-}
+Interpreter::Interpreter(std::ostream &out, const bool &allowRedeclaration)
+    : allowRedeclaration_(allowRedeclaration),
+      environment_(std::make_shared<Environment>()),
+      globals_(environment_),
+      out_(&out) {}
 
 void Interpreter::interpret(const std::vector<std::unique_ptr<Stmt>> &statements)
 {
     for (const auto &stmt : statements)
-    {
-        try
-        {
-            stmt->accept(*this);
-        }
-        catch (const RuntimeError &e)
-        {
-            std::cerr << e.what() << std::endl;
-        }
-    }
+        execute(*stmt);
 }
 
 void Interpreter::printVariables() const
@@ -68,49 +184,72 @@ void Interpreter::printVariables() const
 Value Interpreter::visitAssignExpr(const AssignExpr &expr)
 {
     Value value = evaluate(*expr.value());
-    environment_->assign(expr.name().lexeme(), value);
+
+    try
+    {
+        environment_->assign(expr.name().lexeme(), value);
+    }
+    catch (const RuntimeError &e)
+    {
+        rethrowAt(e, expr.name());
+    }
 
     return value;
 }
 
 Value Interpreter::visitBinaryExpr(const BinaryExpr &expr)
 {
-    Value left = evaluate(*expr.left());
-    Value right = evaluate(*expr.right());
+    const Value left = evaluate(*expr.left());
+    const Value right = evaluate(*expr.right());
+    const Token &op = expr.op();
 
-    switch (expr.op().type())
+    switch (op.type())
     {
     case TokenType::PLUS:
-    {
-        auto visitor = overloaded{
-            [](double a, double b)
-            { return Value(a + b); },
-            [](const std::string &a, const std::string &b)
-            { return Value(a + b); },
-            [](auto &&, auto &&) -> Value
-            {
-                throw RuntimeError("Tipos incompatibles");
-            }};
+        if (left.isNumber() && right.isNumber())
+            return Value(left.asNumber() + right.asNumber());
 
-        return Value::visit(std::ref(visitor), left, right);
-    }
+        if (left.isString() && right.isString())
+            return Value(left.asString() + right.asString());
+
+        fail(op, std::string("Operands of '+' must be two numbers or two strings, got ") + left.typeName() + " and " + right.typeName() + ".");
+
     case TokenType::MINUS:
-        return binaryNumericOp(left, right, std::minus{});
-
     case TokenType::STAR:
-        return binaryNumericOp(left, right, std::multiplies{});
-
     case TokenType::SLASH:
-        return binaryNumericOp(
-            left,
-            right,
-            [](double a, double b)
-            {
-                if (b == 0) throw RuntimeError("Division by zero.");
-                return a / b; });
+    case TokenType::PERCENT:
+        return numericOperation(op, left, right);
+
+    case TokenType::EQUAL_EQUAL:
+        return Value(left == right);
+
+    case TokenType::BANG_EQUAL:
+        return Value(left != right);
+
+    case TokenType::GREATER:
+    case TokenType::GREATER_EQUAL:
+    case TokenType::LESS:
+    case TokenType::LESS_EQUAL:
+        return orderingOperation(op, left, right);
+
     default:
-        throw RuntimeError("Unknown binary operator.");
+        fail(op, "Unknown binary operator '" + op.lexeme() + "'.");
     }
+}
+
+void Interpreter::visitBlockStmt(const BlockStmt &stmt)
+{
+    executeBlock(stmt.statements(), std::make_shared<Environment>(environment_));
+}
+
+Value Interpreter::visitCallExpr(const CallExpr &expr)
+{
+    fail(expr.paren(), "Function calls are not supported yet.");
+}
+
+void Interpreter::visitExpressionStmt(const ExpressionStmt &stmt)
+{
+    evaluate(*stmt.expression());
 }
 
 Value Interpreter::visitFStringExpr(const FStringExpr &expr)
@@ -118,59 +257,52 @@ Value Interpreter::visitFStringExpr(const FStringExpr &expr)
     std::string result;
 
     for (const auto &part : expr.parts())
-    {
         result += evaluate(*part).toString();
-    }
 
     return Value(result);
 }
 
+Value Interpreter::visitGetExpr(const GetExpr &expr)
+{
+    fail(expr.name(), "Property access is not supported yet.");
+}
+
+Value Interpreter::visitGroupingExpr(const GroupingExpr &expr)
+{
+    return evaluate(*expr.expression());
+}
+
+void Interpreter::visitIfStmt(const IfStmt &stmt)
+{
+    if (evaluate(*stmt.condition()).isTruthy())
+        execute(*stmt.thenBranch());
+    else if (stmt.elseBranch())
+        execute(*stmt.elseBranch());
+}
+
 Value Interpreter::visitIndexExpr(const IndexExpr &expr)
 {
-    const Value targetValue = evaluate(*expr.target());
-    const Value indexValue = evaluate(*expr.index());
+    const Value target = evaluate(*expr.target());
+    const Value index = evaluate(*expr.index());
+    const Token &token = expr.token();
 
-    if (!targetValue.isList())
-        throw RuntimeError(std::string("El elemento \"") + targetValue.toString() + "\" no es una lista");
+    if (!target.isList())
+        fail(token, std::string("Only lists can be indexed, got ") + target.typeName() + ".");
 
-    const auto &lst = targetValue.asList();
-    const size_t n = lst.size();
+    const auto &list = target.asList();
 
-    if (n == 0)
-        throw RuntimeError("Índice fuera de rango: la lista está vacía");
-
-    const double indexDbl = asNumberChecked(indexValue, std::string("El índice \"") + indexValue.toString() + "\"");
-
-    if (!isAlmostInt(indexDbl))
-        throw ValueError(std::string("El índice \"") + indexValue.toString() + "\" debe ser un número entero");
-
-    long long idx = static_cast<long long>(std::llround(indexDbl));
-
-    if (idx < 0)
-    {
-        const long long nl = static_cast<long long>(n);
-        idx = (idx % nl + nl) % nl;
-    }
-
-    if (static_cast<size_t>(idx) >= n)
-    {
-#warning "crear excepción específica para índice fuera de rango"
-        throw RuntimeError("Índice fuera de rango");
-    }
-
-    return lst[static_cast<size_t>(idx)];
+    return list[resolveIndex(index, list.size(), token)];
 }
 
 Value Interpreter::visitListExpr(const ListExpr &expr)
 {
-    std::vector<Value> lst;
+    std::vector<Value> list;
+    list.reserve(expr.elements().size());
 
-    for (const auto &exp : expr.elements())
-    {
-        lst.emplace_back(evaluate(*exp));
-    }
+    for (const auto &element : expr.elements())
+        list.push_back(evaluate(*element));
 
-    return Value{std::move(lst)};
+    return Value(std::move(list));
 }
 
 Value Interpreter::visitLogicalExpr(const LogicalExpr &expr)
@@ -179,163 +311,131 @@ Value Interpreter::visitLogicalExpr(const LogicalExpr &expr)
 
     if (expr.op().type() == TokenType::OR)
     {
-        if (left.asBool())
+        if (left.isTruthy())
             return left;
     }
     else if (expr.op().type() == TokenType::AND)
     {
-        if (!left.asBool())
+        if (!left.isTruthy())
             return left;
     }
     else
     {
-        throw RuntimeError("Operador lógico desconocido");
+        fail(expr.op(), "Unknown logical operator '" + expr.op().lexeme() + "'.");
     }
 
     return evaluate(*expr.right());
 }
 
+void Interpreter::visitPrintStmt(const PrintStmt &stmt)
+{
+    *out_ << evaluate(*stmt.expression()) << std::endl;
+}
+
 Value Interpreter::visitRangeExpr(const RangeExpr &expr)
 {
-    auto stepExpr = expr.step();
-    Value startValue = evaluate(*expr.start());
-    Value endValue = evaluate(*expr.end());
-    Value stepValue = (stepExpr == nullptr) ? Value(1) : evaluate(*stepExpr);
+    const Token &token = expr.token();
+    const Value startValue = evaluate(*expr.start());
+    const Value endValue = evaluate(*expr.end());
+    const Value stepValue = expr.step() ? evaluate(*expr.step()) : Value(1);
 
-    const double start = asNumberChecked(startValue, std::string("Rango inválido: el inicio"));
-    const double end = asNumberChecked(endValue, std::string("Rango inválido: el fin"));
-    const double step = asNumberChecked(stepValue, std::string("Rango inválido: el paso"));
+    const double start = finiteNumber(startValue, "Range start", token);
+    const double end = finiteNumber(endValue, "Range end", token);
+    const double step = finiteNumber(stepValue, "Range step", token);
 
     if (step == 0.0)
-        throw ValueError("Rango inválido: el paso no puede ser cero.");
+        throw ValueError("Range step cannot be zero.", token.line(), token.column());
 
-    const int dir = (end > start) ? 1 : (end < start ? -1 : 0);
-    const int sgn = (step > 0.0) ? 1 : -1;
-
-    if (dir == 0)
+    const bool wantInts = isAlmostInt(start) && isAlmostInt(end) && isAlmostInt(step);
+    auto element = [&](const double &x)
     {
-        std::vector<Value> out;
+        return wantInts ? Value(static_cast<int64_t>(std::llround(x))) : Value(x);
+    };
 
-        if (isAlmostInt(start))
-            out.emplace_back(static_cast<int64_t>(std::llround(start)));
-        else
-            out.emplace_back(start);
+    if (start == end)
+        return Value(std::vector<Value>{element(start)});
 
-        return Value{std::move(out)};
-    }
+    const int dir = (end > start) ? 1 : -1;
+    const int sgn = (step > 0.0) ? 1 : -1;
 
     if (sgn != dir)
     {
-        throw ValueError(
-            "Rango inválido: el paso debe apuntar hacia el fin. "
-            "Use paso positivo para rangos ascendentes y negativo para descendentes. "
-            "inicio=" +
-            std::to_string(start) + ", fin=" + std::to_string(end) + ", paso=" + std::to_string(step));
+        throw ValueError("Range step must point towards the end: use a positive step for ascending ranges and a negative one for descending ranges (start=" +
+                             Value(start).toString() + ", end=" + Value(end).toString() + ", step=" + Value(step).toString() + ").",
+                         token.line(), token.column());
     }
-
-    if (start + step == start)
-        throw ValueError("Rango inválido: el paso es demasiado pequeño para el tipo numérico (no produce avance).");
 
     const double absStep = std::abs(step);
+
+    if (start + step == start)
+        throw ValueError("Range step is too small to make progress.", token.line(), token.column());
+
     const double eps = std::max(1e-12, absStep * 1e-12);
-    std::size_t reserveN = 0;
+    const double count = std::floor((std::abs(end - start) + eps) / absStep) + 1.0;
 
-    if (std::isfinite(start) && std::isfinite(end) && std::isfinite(step))
+    if (count > static_cast<double>(MaxRangeElements))
     {
-        const double span = std::abs(end - start);
-
-        if (absStep > 0.0 && std::isfinite(span))
-        {
-            double n = std::floor((span + eps) / absStep) + 1.0;
-
-            if (n > 0.0 && n < 5e7)
-                reserveN = static_cast<std::size_t>(n);
-            else if (n >= 5e7)
-            {
-                throw ValueError("Rango demasiado grande: tamaño estimado " + std::to_string(static_cast<long double>(n)));
-            }
-        }
+        throw ValueError("Range too large: " + Value(count).toString() + " elements (the limit is " + std::to_string(MaxRangeElements) + ").",
+                         token.line(), token.column());
     }
 
+    const std::size_t n = static_cast<std::size_t>(count);
     std::vector<Value> out;
+    out.reserve(n);
 
-    if (reserveN)
-        out.reserve(reserveN);
+    // Each element is computed from the start (not accumulated) so rounding errors do not build up.
+    for (std::size_t i = 0; i < n; ++i)
+        out.push_back(element(start + static_cast<double>(i) * step));
 
-    const bool wantInts = isAlmostInt(start) && isAlmostInt(end) && isAlmostInt(step);
+    return Value(std::move(out));
+}
 
-    if (dir > 0)
-    {
-        for (double x = start; x <= end + eps; x += step)
-        {
-            if (wantInts)
-                out.emplace_back(static_cast<int64_t>(std::llround(x)));
-            else
-                out.emplace_back(x);
-        }
-    }
-    else
-    {
-        for (double x = start; x >= end - eps; x += step)
-        {
-            if (wantInts)
-                out.emplace_back(static_cast<int64_t>(std::llround(x)));
-            else
-                out.emplace_back(x);
-        }
-    }
+Value Interpreter::visitSetIndexExpr(const SetIndexExpr &expr)
+{
+    const Value target = evaluate(*expr.target());
+    const Value index = evaluate(*expr.index());
+    Value value = evaluate(*expr.value());
+    const Token &token = expr.token();
 
-    return Value{std::move(out)};
+    if (!target.isList())
+        fail(token, std::string("Only lists support index assignment, got ") + target.typeName() + ".");
+
+    auto &list = target.mutableList();
+    list[resolveIndex(index, list.size(), token)] = value;
+
+    return value;
 }
 
 Value Interpreter::visitUnaryExpr(const UnaryExpr &expr)
 {
-    Value right = evaluate(*expr.right());
+    const Value right = evaluate(*expr.right());
 
     switch (expr.op().type())
     {
     case TokenType::MINUS:
         if (!right.isNumber())
-            throw RuntimeError("El operando debe ser un número");
+            fail(expr.op(), std::string("Operand of '-' must be a number, got ") + right.typeName() + ".");
+
         return Value(-right.asNumber());
 
     case TokenType::BANG:
-        return Value(!right.asBool());
+        return Value(!right.isTruthy());
 
     default:
-        throw RuntimeError("Operador unario desconocido.");
+        fail(expr.op(), "Unknown unary operator '" + expr.op().lexeme() + "'.");
     }
 }
 
 Value Interpreter::visitVariableExpr(const VariableExpr &expr)
 {
-    return environment_->get(expr.name().lexeme());
-}
-
-void Interpreter::visitBlockStmt(const BlockStmt &stmt)
-{
-    std::shared_ptr<Environment> newEnv = std::make_shared<Environment>(environment_);
-    executeBlock(stmt.statements(), newEnv);
-}
-
-void Interpreter::visitExpressionStmt(const ExpressionStmt &stmt)
-{
-    evaluate(*stmt.expression());
-}
-
-void Interpreter::visitIfStmt(const IfStmt &stmt)
-{
-    Value condition = evaluate(*stmt.condition());
-
-    if (isTrue(condition))
-        execute(*stmt.thenBranch());
-    else if (stmt.elseBranch())
-        execute(*stmt.elseBranch());
-}
-
-void Interpreter::visitPrintStmt(const PrintStmt &stmt)
-{
-    std::cout << evaluate(*stmt.expression()) << std::endl;
+    try
+    {
+        return environment_->get(expr.name().lexeme());
+    }
+    catch (const RuntimeError &e)
+    {
+        rethrowAt(e, expr.name());
+    }
 }
 
 void Interpreter::visitVarStmt(const VarStmt &stmt)
@@ -343,15 +443,18 @@ void Interpreter::visitVarStmt(const VarStmt &stmt)
     Value value;
 
     if (stmt.initializer())
-    {
         value = evaluate(*stmt.initializer());
-    }
-    else
-    {
-        value = Value{};
-    }
 
-    environment_->define(stmt.name().lexeme(), value, stmt.modifier().type() == TokenType::CONST);
+    const bool replace = allowRedeclaration_ && environment_ == globals_;
+
+    try
+    {
+        environment_->define(stmt.name().lexeme(), value, stmt.modifier().type() == TokenType::CONST, replace);
+    }
+    catch (const RuntimeError &e)
+    {
+        rethrowAt(e, stmt.name());
+    }
 }
 
 Value Interpreter::evaluate(const Expr &expr)
@@ -372,9 +475,7 @@ void Interpreter::executeBlock(const std::vector<std::unique_ptr<Stmt>> &stateme
     try
     {
         for (const auto &stmt : statements)
-        {
             execute(*stmt);
-        }
     }
     catch (...)
     {
@@ -383,15 +484,4 @@ void Interpreter::executeBlock(const std::vector<std::unique_ptr<Stmt>> &stateme
     }
 
     environment_ = previous;
-}
-
-bool Interpreter::isTrue(const Value &value)
-{
-    if (value.isNull())
-        return false;
-
-    if (value.isBool())
-        return value.asBool();
-
-    return true;
 }

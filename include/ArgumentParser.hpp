@@ -39,11 +39,14 @@ public:
                      bool isFlag = false);
 
     /**
-     * @brief Parse the command-line arguments.
-     *
-     * @throws std::runtime_error on unknown arguments or missing values.
+     * @brief Get the value of an argument.
      */
-    void parse(int argc, char *argv[]);
+    std::string get(const std::string &name) const;
+
+    /**
+     * @brief Whether `-h` or `--help` was given. When true, `parse` skips the validation of required arguments.
+     */
+    bool helpRequested() const;
 
     /**
      * @brief Check if a flag or argument was provided explicitly.
@@ -51,9 +54,14 @@ public:
     bool isSet(const std::string &name) const;
 
     /**
-     * @brief Get the value of an argument.
+     * @brief Parse the command-line arguments.
+     *
+     * Everything after a lone `--` is treated as positional. Unknown options (anything starting
+     * with `-`) are rejected; they are never taken as positional values.
+     *
+     * @throws std::runtime_error on unknown arguments or missing values.
      */
-    std::string get(const std::string &name) const;
+    void parse(int argc, char *argv[]);
 
     /**
      * @brief Print a help message.
@@ -72,12 +80,14 @@ private:
         std::string value;              ///< The actual value, if set.
     };
 
-    std::string programName;
-    std::vector<std::shared_ptr<Argument>> argumentList;                 ///< List of all defined arguments, in the order they were added.
-    std::unordered_map<std::string, std::shared_ptr<Argument>> aliasMap; ///< Maps each argument alias (e.g., "-v", "--verbose") to its corresponding Argument instance.
+    std::unordered_map<std::string, std::shared_ptr<Argument>> aliasMap_; ///< Maps each argument alias (e.g., "-v", "--verbose") to its corresponding Argument instance.
+    std::vector<std::shared_ptr<Argument>> argumentList_;                 ///< List of all defined arguments, in the order they were added.
+    bool helpRequested_ = false;
+    std::string programName_;
 
-    void handleHelpIfRequested() const;
     void registerBuiltinHelp();
 };
+
+inline bool ArgumentParser::helpRequested() const { return helpRequested_; }
 
 #endif

@@ -36,6 +36,7 @@ enum class TokenType
     // Math
     EQUAL,
     MINUS,
+    PERCENT,
     PLUS,
     SLASH,
     STAR,
@@ -47,8 +48,10 @@ enum class TokenType
     NUMBER,
 
     // Keywords
+    BREAK,
     CLASS,
     CONST,
+    CONTINUE,
     ELSE,
     _EOF,
     FOR,
@@ -70,5 +73,10 @@ enum class TokenType
 };
 
 std::optional<TokenType> matchToken(const std::string &lexeme);
+
+/**
+ * @brief Returns the readable name of a token type (for example `LEFT_PAREN`).
+ */
+const char *tokenTypeName(const TokenType &type);
 
 #endif

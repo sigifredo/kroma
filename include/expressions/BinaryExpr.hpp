@@ -50,7 +50,7 @@
 #ifndef EXPRESSIONS_BINARYEXPR_HPP
 #define EXPRESSIONS_BINARYEXPR_HPP
 
-// own
+// kroma
 #include <expressions/Expr.hpp>
 
 /**
@@ -127,8 +127,6 @@ private:
     Token op_;                    ///< Token que representa el operador.
     std::unique_ptr<Expr> right_; ///< Expresión derecha del operador.
 };
-
-// Implementaciones inline
 
 inline std::string BinaryExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
 inline Value BinaryExpr::accept(InterpreterVisitor &visitor) const { return visitor.visitBinaryExpr(*this); }
