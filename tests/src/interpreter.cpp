@@ -211,7 +211,7 @@ TEST_CASE("Interpreter: -d prints the syntax tree", "[Interpreter]")
 
 TEST_CASE("Interpreter: self-referencing lists print without overflowing the stack", "[Interpreter]")
 {
-    const auto result = run("let a = [1]; a[0] = a; print a;");
+    const auto result = run("let a = [1]; a[0] = a; print a; a[0] = null;"); // The cycle is broken at the end: lists are reference counted.
 
     REQUIRE(result.code == 0);
     REQUIRE(result.out.find("[...]") != std::string::npos);

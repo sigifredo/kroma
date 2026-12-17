@@ -24,20 +24,32 @@ namespace
     {
         interrupted = 1;
 
-        // Only async-signal-safe calls here: write(2) and the readline line editor primitives.
+        // Only async-signal-safe calls here: write(2) and a flag that `endIfInterrupted` turns into `rl_done`.
         const char message[] = "\n[Interrupted] Input discarded.\n";
         const ssize_t written = write(STDOUT_FILENO, message, sizeof(message) - 1);
         (void)written;
+    }
 
-        rl_replace_line("", 0);
-        rl_on_new_line();
-        rl_redisplay();
+    /// Called by readline while it waits for input: ends the current read after a Ctrl+C.
+    int endIfInterrupted()
+    {
+        if (interrupted)
+            rl_done = 1;
+
+        return 0;
     }
 }
 
 REPL::REPL()
 {
-    std::signal(SIGINT, handleSigint);
+    struct sigaction action = {};
+    action.sa_handler = handleSigint;
+    sigemptyset(&action.sa_mask);
+
+    // No SA_RESTART: the interrupted read must return so that readline runs its event hook.
+    sigaction(SIGINT, &action, nullptr);
+
+    rl_event_hook = endIfInterrupted;
 }
 
 void REPL::addListener(CommandListener *listener)
@@ -60,12 +72,13 @@ void REPL::run()
             break;
         }
 
-        // Ctrl+C was pressed while this line was being typed: drop any pending multi-line input.
+        // Ctrl+C was pressed while this line was being typed: drop it and any pending multi-line input.
         if (interrupted)
         {
             interrupted = 0;
             buffer.clear();
             continuing = false;
+            continue;
         }
 
         if (!line.empty())
