@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, devel]
+  pull_request:
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: debug
+            dir: build/debug
+            flags: -DCMAKE_BUILD_TYPE=Debug -DKROMA_WERROR=ON
+          - name: release
+            dir: build/release
+            flags: -DCMAKE_BUILD_TYPE=Release -DKROMA_WERROR=ON
+          - name: asan
+            dir: build/asan
+            flags: -DCMAKE_BUILD_TYPE=Debug -DKROMA_SANITIZE=ON -DKROMA_WERROR=ON
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libreadline-dev
+
+      - name: Configure
+        run: cmake -S . -B ${{ matrix.dir }} -DBUILD_TESTS=ON ${{ matrix.flags }}
+
+      - name: Build
+        run: cmake --build ${{ matrix.dir }} -j 4
+
+      - name: Test
+        run: ctest --test-dir ${{ matrix.dir }} --output-on-failure
