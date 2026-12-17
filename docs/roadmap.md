@@ -88,9 +88,12 @@ Recommended order (each item with its end-to-end test):
 1. **Modules** (P-9): `import` of `.kro` files with their own namespace, a path relative to the file, cycle detection and caching; the module is exposed as a map of symbols.
 2. **Errors as values** (P-10): `fail`, `try`, `is_error`, `panic`, as in the specification. Interpreter errors (C-07) become catchable error values, with the location from C-08.
 3. **Classes** (P-11): `class`, constructor, methods, `this`, inheritance with `super`. Builds on maps, properties and closures.
-4. Error messages with a code fragment and a column marker (complete P-13).
+4. Error messages with a code fragment and a column marker (done).
+5. **Module resolver with prefixes**: a plain name loads a `.kro` file, `native.<name>` loads a native module and `py.<name>` loads a Python module, so `import py.numpy` fits the same mechanism as any other import.
+6. **Native module interface in C++**: a small API to register functions and values under a module name, with conversion helpers for `Value`. It is the base of the Python bridge and lets others write extensions.
+7. **Python bridge** (optional, behind `-DKROMA_PYTHON=ON` so the core builds without Python): embeds CPython, imports with `PyImport_ImportModule`, wraps `PyObject*` in an opaque `Value` with reference counting, forwards attribute access and calls, converts numbers, strings, lists, maps and `null` in both directions, wraps Kroma functions as Python callables, passes arrays through the buffer protocol without copying, and turns Python exceptions into Kroma errors located at the Kroma line.
 
-**Exit criteria:** a small library split across several files uses classes and error handling and runs with end-to-end tests.
+**Exit criteria:** a small library split across several files uses classes and error handling and runs with end-to-end tests; with the bridge enabled, a script imports a Python module (for example `import py.math`) and calls it, and the same script fails with a clear error when the bridge is not built.
 
 ## Phase 5 · Creative media
 

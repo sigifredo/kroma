@@ -88,7 +88,7 @@ These features are recognized by the parser but report "not supported yet". Thei
 - `while`, `for ... in`, `break`, `continue`.
 - Functions (`fun`), `return`, closures, calls and built-in functions.
 - Maps (dictionaries) and property access (`a.b`).
-- Modules (`import`).
+- Modules (`import`), including native modules and, optionally, Python modules (`import py.numpy`).
 - Error values (`fail`, `try`, `is_error`, `panic`).
 - Classes (`class`, `this`, `super`).
 - The canvas API and `loop` for creative media, and the native modules `sound`, `midi`, `device`, `web`, `ml` and `anim`.
