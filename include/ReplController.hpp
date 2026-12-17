@@ -8,26 +8,31 @@
 #include <Interpreter.hpp>
 
 // std
+#include <iostream>
 #include <memory>
 
-class Token;
-
+/**
+ * @class ReplController
+ * @brief Evaluates the commands typed in the REPL, keeping variables between commands.
+ */
 class ReplController : public CommandListener
 {
 public:
-    ReplController() : hadError_(false), interpreter_(std::make_unique<Interpreter>()), showDebug_(false) {}
+    /// @param out Stream for program output (default: `std::cout`).
+    /// @param err Stream for diagnostics (default: `std::cerr`).
+    explicit ReplController(std::ostream &out = std::cout, std::ostream &err = std::cerr);
+
+    /// A command is complete when all its braces, parentheses and brackets are closed.
+    bool isComplete(const std::string &command) override final;
 
     void onCommand(const std::string &command) override final;
     void setShowDebug(const bool &showDebug);
 
 private:
-    bool hadError_;
+    std::ostream *err_;
     std::unique_ptr<Interpreter> interpreter_;
+    std::ostream *out_;
     bool showDebug_;
-
-    void debug(const std::vector<Token> &tokens, const std::vector<std::unique_ptr<Stmt>> &stmts);
-    void error(const int &line, const std::string &message);
-    void report(const int &line, const std::string &where, const std::string &message);
 };
 
 inline void ReplController::setShowDebug(const bool &showDebug) { showDebug_ = showDebug; }

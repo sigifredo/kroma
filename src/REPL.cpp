@@ -8,85 +8,108 @@
 #include <readline/readline.h>
 
 // std
-#include <atomic>
 #include <csignal>
+#include <cstdlib>
 #include <iostream>
+#include <unistd.h>
 
-#define PROMPT_MESSAGE "kroma> "
-
-std::atomic<bool> interrupted = false;
-
-static void handle_sigint(int)
+namespace
 {
-    interrupted = true;
-    std::cout << "\n[KeyInterrupted] Ctrl+C ignored.\n";
-    rl_replace_line("", 0);
-    rl_on_new_line();
-    rl_redisplay();
+    constexpr const char *PromptMessage = "kroma> ";
+    constexpr const char *ContinuationPrompt = "... ";
+
+    volatile std::sig_atomic_t interrupted = 0;
+
+    void handleSigint(int)
+    {
+        interrupted = 1;
+
+        // Only async-signal-safe calls here: write(2) and the readline line editor primitives.
+        const char message[] = "\n[Interrupted] Input discarded.\n";
+        const ssize_t written = write(STDOUT_FILENO, message, sizeof(message) - 1);
+        (void)written;
+
+        rl_replace_line("", 0);
+        rl_on_new_line();
+        rl_redisplay();
+    }
 }
 
 REPL::REPL()
 {
-    std::signal(SIGINT, handle_sigint);
+    std::signal(SIGINT, handleSigint);
 }
 
 void REPL::addListener(CommandListener *listener)
-
 {
     listeners_.push_back(listener);
 }
 
 void REPL::run()
 {
+    std::string buffer;
+    bool continuing = false;
+
     while (true)
     {
+        std::string line;
+
+        if (!readLine(continuing ? ContinuationPrompt : PromptMessage, line))
+        {
+            std::cout << "\nGood bye.\n";
+            break;
+        }
+
+        // Ctrl+C was pressed while this line was being typed: drop any pending multi-line input.
         if (interrupted)
         {
-            interrupted = false;
+            interrupted = 0;
+            buffer.clear();
+            continuing = false;
         }
-        else
+
+        if (!line.empty())
+            add_history(line.c_str());
+
+        if (!continuing && (line == "exit" || line == "quit"))
+            break;
+
+        buffer += (continuing ? "\n" : "") + line;
+
+        if (!isComplete(buffer))
         {
-            std::string line = readLine();
-
-            if (line.empty() && std::cin.eof())
-            {
-                std::cout << "\nGood bye.\n";
-                break;
-            }
-
-            if (!line.empty())
-            {
-                add_history(line.c_str());
-            }
-
-            if (line == "exit" || line == "quit")
-            {
-                break;
-            }
-
-            for (auto *listener : listeners_)
-            {
-                listener->onCommand(line);
-            }
+            continuing = true;
+            continue;
         }
+
+        for (auto *listener : listeners_)
+            listener->onCommand(buffer);
+
+        buffer.clear();
+        continuing = false;
     }
 }
 
-std::string REPL::readLine()
+bool REPL::isComplete(const std::string &command) const
 {
-    char *input = readline(PROMPT_MESSAGE);
+    for (auto *listener : listeners_)
+    {
+        if (!listener->isComplete(command))
+            return false;
+    }
+
+    return true;
+}
+
+bool REPL::readLine(const char *prompt, std::string &line) const
+{
+    char *input = readline(prompt);
 
     if (input == nullptr)
-    {
-        std::cin.setstate(std::ios::eofbit);
+        return false;
 
-        return "";
-    }
-    else
-    {
-        std::string line(input);
-        free(input);
+    line = input;
+    std::free(input);
 
-        return line;
-    }
+    return true;
 }

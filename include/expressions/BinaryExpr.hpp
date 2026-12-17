@@ -128,8 +128,6 @@ private:
     std::unique_ptr<Expr> right_; ///< Expresión derecha del operador.
 };
 
-// Implementaciones inline
-
 inline std::string BinaryExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
 inline Value BinaryExpr::accept(InterpreterVisitor &visitor) const { return visitor.visitBinaryExpr(*this); }
 inline const Expr *BinaryExpr::left() const { return left_.get(); }

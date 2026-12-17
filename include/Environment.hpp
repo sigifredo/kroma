@@ -41,8 +41,10 @@ public:
      * @param name Variable name.
      * @param value Variable value.
      * @param isConst Define if the variable is constant.
+     * @param allowRedefine If true, an existing variable of this scope is replaced instead of raising an error.
+     * @throws RuntimeError if the variable already exists in this scope and `allowRedefine` is false.
      */
-    void define(const std::string &name, Value value, bool isConst);
+    void define(const std::string &name, Value value, bool isConst, bool allowRedefine = false);
 
     /**
      * @brief Retrieves a variable's value.

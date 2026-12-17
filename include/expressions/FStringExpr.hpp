@@ -97,8 +97,6 @@ private:
     std::vector<std::unique_ptr<Expr>> parts_; ///< Lista de subexpresiones (texto y expresiones embebidas).
 };
 
-// Implementaciones inline
-
 inline std::string FStringExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
 inline Value FStringExpr::accept(InterpreterVisitor &visitor) const { return visitor.visitFStringExpr(*this); }
 inline const std::vector<std::unique_ptr<Expr>> &FStringExpr::parts() const { return parts_; }

@@ -1,21 +1,20 @@
 
 
-#ifndef ERROR_PARSEERROR_HPP
-#define ERROR_PARSEERROR_HPP
+#ifndef ERRORS_PARSEERROR_HPP
+#define ERRORS_PARSEERROR_HPP
 
-class ParseError : public std::runtime_error
+// kroma
+#include <errors/KromaError.hpp>
+
+/**
+ * @class ParseError
+ * @brief Raised by the parser for syntax errors.
+ */
+class ParseError : public KromaError
 {
 public:
-    explicit ParseError(const std::string &message) : std::runtime_error("[Parse Error] " + message), message_("[Parse Error] " + message) {}
-
-    const std::string &message() const noexcept;
-    void print() const noexcept;
-
-private:
-    std::string message_;
+    explicit ParseError(const std::string &message, const int &line = 0, const int &column = 0)
+        : KromaError(Kind::Syntax, message, line, column) {}
 };
-
-inline const std::string &ParseError::message() const noexcept { return message_; }
-inline void ParseError::print() const noexcept { std::cerr << message() << std::endl; }
 
 #endif

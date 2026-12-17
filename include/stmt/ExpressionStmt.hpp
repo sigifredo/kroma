@@ -4,6 +4,7 @@
 #define STMT_EXPRESSIONSTMT_HPP
 
 // kroma
+#include <expressions/Expr.hpp>
 #include <stmt/Stmt.hpp>
 #include <stmt/StmtVisitor.hpp>
 

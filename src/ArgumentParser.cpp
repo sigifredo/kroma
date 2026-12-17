@@ -4,7 +4,6 @@
 #include <ArgumentParser.hpp>
 
 // std
-#include <cstdlib>
 #include <iostream>
 #include <stdexcept>
 
@@ -67,13 +66,23 @@ bool ArgumentParser::isSet(const std::string &name) const
 
 void ArgumentParser::parse(int argc, char *argv[])
 {
+    bool onlyPositionals = false;
+
     for (int i = 1; i < argc; ++i)
     {
         std::string token = argv[i];
 
-        if (aliasMap_.count(token))
+        if (!onlyPositionals && token == "--")
         {
-            auto &arg = aliasMap_[token];
+            onlyPositionals = true;
+            continue;
+        }
+
+        auto known = aliasMap_.find(token);
+
+        if (!onlyPositionals && known != aliasMap_.end())
+        {
+            auto &arg = known->second;
             arg->set = true;
 
             if (!arg->isFlag)
@@ -86,14 +95,18 @@ void ArgumentParser::parse(int argc, char *argv[])
                 arg->value = argv[++i];
             }
         }
+        else if (!onlyPositionals && token.size() > 1 && token[0] == '-')
+        {
+            throw std::runtime_error("Unknown option: " + token);
+        }
         else
         {
-            // Try assigning to positional (non-flag, no dashes)
+            // Assign to the first positional (non-dash) argument that is still unset.
             bool matched = false;
 
             for (auto &arg : argumentList_)
             {
-                if (arg->names.size() == 1 && arg->names[0][0] != '-' && !arg->set)
+                if (arg->names.size() == 1 && !arg->names[0].empty() && arg->names[0][0] != '-' && !arg->set)
                 {
                     arg->value = token;
                     arg->set = true;
@@ -110,9 +123,11 @@ void ArgumentParser::parse(int argc, char *argv[])
         }
     }
 
-    handleHelpIfRequested();
+    helpRequested_ = isSet("-h") || isSet("--help");
 
-    // Validate required arguments
+    if (helpRequested_)
+        return;
+
     for (const auto &arg : argumentList_)
     {
         if (arg->required && !arg->set)
@@ -129,35 +144,34 @@ void ArgumentParser::printHelp() const
 
     for (const auto &arg : argumentList_)
     {
-        std::cout << "  ";
+        std::string names;
+
         for (size_t i = 0; i < arg->names.size(); ++i)
         {
-            std::cout << arg->names[i];
-            if (i < arg->names.size() - 1)
-                std::cout << ", ";
+            names += arg->names[i];
+
+            if (i + 1 < arg->names.size())
+                names += ", ";
         }
-        std::cout << "\t" << arg->help;
+
+        if (!arg->isFlag && arg->names[0][0] == '-')
+            names += " <value>";
+
+        std::cout << "  " << names;
+
+        if (names.size() < 24)
+            std::cout << std::string(24 - names.size(), ' ');
+        else
+            std::cout << "  ";
+
+        std::cout << arg->help;
+
         if (!arg->defaultValue.empty())
             std::cout << " (default: " << arg->defaultValue << ")";
         if (arg->required)
             std::cout << " [required]";
+
         std::cout << "\n";
-    }
-}
-
-void ArgumentParser::handleHelpIfRequested() const
-{
-    const std::vector<std::string> helpFlags = {"-h", "--help"};
-
-    for (const auto &flag : helpFlags)
-    {
-        auto it = aliasMap_.find(flag);
-
-        if (it != aliasMap_.end() && it->second->set)
-        {
-            printHelp();
-            std::exit(0);
-        }
     }
 }
 

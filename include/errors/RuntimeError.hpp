@@ -1,21 +1,20 @@
 
 
-#ifndef ERROR_RUNTIMEERROR_HPP
-#define ERROR_RUNTIMEERROR_HPP
+#ifndef ERRORS_RUNTIMEERROR_HPP
+#define ERRORS_RUNTIMEERROR_HPP
 
-class RuntimeError : public std::runtime_error
+// kroma
+#include <errors/KromaError.hpp>
+
+/**
+ * @class RuntimeError
+ * @brief Raised while executing a program (type errors, undefined variables, invalid operations).
+ */
+class RuntimeError : public KromaError
 {
 public:
-    explicit RuntimeError(const std::string &message) : std::runtime_error("[Runtime Error] " + message), message_("[Runtime Error] " + message) {}
-
-    const std::string &message() const noexcept;
-    void print() const noexcept;
-
-private:
-    std::string message_;
+    explicit RuntimeError(const std::string &message, const int &line = 0, const int &column = 0)
+        : KromaError(Kind::Runtime, message, line, column) {}
 };
-
-inline const std::string &RuntimeError::message() const noexcept { return message_; }
-inline void RuntimeError::print() const noexcept { std::cerr << message() << std::endl; }
 
 #endif

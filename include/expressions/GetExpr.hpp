@@ -112,11 +112,8 @@ private:
     Token name_;                   ///< Token del nombre de la propiedad o método accedido.
 };
 
-// Implementaciones inline
-
 inline std::string GetExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
-#warning "Implementar método GetExpr::accept(InterpreterVisitor &) correctamente"
-inline Value GetExpr::accept(InterpreterVisitor &visitor) const { return Value("visitor.visitGetExpr(*this)"); }
+inline Value GetExpr::accept(InterpreterVisitor &visitor) const { return visitor.visitGetExpr(*this); }
 inline const Token &GetExpr::name() const { return name_; }
 inline const Expr *GetExpr::object() const { return object_.get(); }
 

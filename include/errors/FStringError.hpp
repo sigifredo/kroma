@@ -1,25 +1,20 @@
 
 
-#ifndef ERROR_FSTRINGERROR_HPP
-#define ERROR_FSTRINGERROR_HPP
+#ifndef ERRORS_FSTRINGERROR_HPP
+#define ERRORS_FSTRINGERROR_HPP
 
-// std
-#include <iostream>
-#include <string>
+// kroma
+#include <errors/ParseError.hpp>
 
-class FStringError : public std::runtime_error
+/**
+ * @class FStringError
+ * @brief Raised for malformed f-strings (unbalanced braces, empty expressions, stray `}`).
+ */
+class FStringError : public ParseError
 {
 public:
-    explicit FStringError(const std::string &message) : std::runtime_error("[FStringError] " + message), message_("[FString Error] " + message) {}
-
-    const std::string &message() const noexcept;
-    void print() const noexcept;
-
-private:
-    std::string message_;
+    explicit FStringError(const std::string &message, const int &line = 0, const int &column = 0)
+        : ParseError(message, line, column) {}
 };
-
-inline const std::string &FStringError::message() const noexcept { return message_; }
-inline void FStringError::print() const noexcept { std::cerr << message() << std::endl; }
 
 #endif

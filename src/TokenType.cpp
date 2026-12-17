@@ -18,6 +18,7 @@ namespace
         {",", TokenType::COMMA},
         {".", TokenType::DOT},
         {"-", TokenType::MINUS},
+        {"%", TokenType::PERCENT},
         {"+", TokenType::PLUS},
         {";", TokenType::SEMICOLON},
         {"/", TokenType::SLASH},
@@ -33,8 +34,10 @@ namespace
         {"<", TokenType::LESS},
         {"<=", TokenType::LESS_EQUAL},
         {"and", TokenType::AND},
+        {"break", TokenType::BREAK},
         {"class", TokenType::CLASS},
         {"const", TokenType::CONST},
+        {"continue", TokenType::CONTINUE},
         {"else", TokenType::ELSE},
         {"false", TokenType::FALSE},
         {"for", TokenType::FOR},
@@ -63,4 +66,111 @@ std::optional<TokenType> matchToken(const std::string &lexeme)
     }
 
     return std::nullopt;
+}
+
+const char *tokenTypeName(const TokenType &type)
+{
+    switch (type)
+    {
+    case TokenType::LEFT_PAREN:
+        return "LEFT_PAREN";
+    case TokenType::RIGHT_PAREN:
+        return "RIGHT_PAREN";
+    case TokenType::LEFT_BRACE:
+        return "LEFT_BRACE";
+    case TokenType::RIGHT_BRACE:
+        return "RIGHT_BRACE";
+    case TokenType::LEFT_BRACKET:
+        return "LEFT_BRACKET";
+    case TokenType::RIGHT_BRACKET:
+        return "RIGHT_BRACKET";
+    case TokenType::COMMA:
+        return "COMMA";
+    case TokenType::DOT:
+        return "DOT";
+    case TokenType::SEMICOLON:
+        return "SEMICOLON";
+    case TokenType::AND:
+        return "AND";
+    case TokenType::OR:
+        return "OR";
+    case TokenType::TRUE:
+        return "TRUE";
+    case TokenType::FALSE:
+        return "FALSE";
+    case TokenType::BANG:
+        return "BANG";
+    case TokenType::BANG_EQUAL:
+        return "BANG_EQUAL";
+    case TokenType::EQUAL_EQUAL:
+        return "EQUAL_EQUAL";
+    case TokenType::GREATER:
+        return "GREATER";
+    case TokenType::GREATER_EQUAL:
+        return "GREATER_EQUAL";
+    case TokenType::LESS:
+        return "LESS";
+    case TokenType::LESS_EQUAL:
+        return "LESS_EQUAL";
+    case TokenType::EQUAL:
+        return "EQUAL";
+    case TokenType::MINUS:
+        return "MINUS";
+    case TokenType::PERCENT:
+        return "PERCENT";
+    case TokenType::PLUS:
+        return "PLUS";
+    case TokenType::SLASH:
+        return "SLASH";
+    case TokenType::STAR:
+        return "STAR";
+    case TokenType::IDENTIFIER:
+        return "IDENTIFIER";
+    case TokenType::FSTRING:
+        return "FSTRING";
+    case TokenType::STRING:
+        return "STRING";
+    case TokenType::NUMBER:
+        return "NUMBER";
+    case TokenType::BREAK:
+        return "BREAK";
+    case TokenType::CLASS:
+        return "CLASS";
+    case TokenType::CONST:
+        return "CONST";
+    case TokenType::CONTINUE:
+        return "CONTINUE";
+    case TokenType::ELSE:
+        return "ELSE";
+    case TokenType::FOR:
+        return "FOR";
+    case TokenType::FUN:
+        return "FUN";
+    case TokenType::IF:
+        return "IF";
+    case TokenType::LET:
+        return "LET";
+    case TokenType::PRINT:
+        return "PRINT";
+    case TokenType::RETURN:
+        return "RETURN";
+    case TokenType::SUPER:
+        return "SUPER";
+    case TokenType::THIS:
+        return "THIS";
+    case TokenType::WHILE:
+        return "WHILE";
+    case TokenType::DOT_DOT:
+        return "DOT_DOT";
+    case TokenType::BY:
+        return "BY";
+    case TokenType::UNKNOWN:
+        return "UNKNOWN";
+    case TokenType::_EOF:
+        return "EOF";
+    case TokenType::_NULL:
+        return "NULL";
+    }
+
+    return "UNKNOWN";
 }

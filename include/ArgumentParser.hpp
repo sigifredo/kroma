@@ -44,12 +44,20 @@ public:
     std::string get(const std::string &name) const;
 
     /**
+     * @brief Whether `-h` or `--help` was given. When true, `parse` skips the validation of required arguments.
+     */
+    bool helpRequested() const;
+
+    /**
      * @brief Check if a flag or argument was provided explicitly.
      */
     bool isSet(const std::string &name) const;
 
     /**
      * @brief Parse the command-line arguments.
+     *
+     * Everything after a lone `--` is treated as positional. Unknown options (anything starting
+     * with `-`) are rejected; they are never taken as positional values.
      *
      * @throws std::runtime_error on unknown arguments or missing values.
      */
@@ -72,12 +80,14 @@ private:
         std::string value;              ///< The actual value, if set.
     };
 
+    bool helpRequested_ = false;
     std::string programName_;
     std::vector<std::shared_ptr<Argument>> argumentList_;                 ///< List of all defined arguments, in the order they were added.
     std::unordered_map<std::string, std::shared_ptr<Argument>> aliasMap_; ///< Maps each argument alias (e.g., "-v", "--verbose") to its corresponding Argument instance.
 
-    void handleHelpIfRequested() const;
     void registerBuiltinHelp();
 };
+
+inline bool ArgumentParser::helpRequested() const { return helpRequested_; }
 
 #endif

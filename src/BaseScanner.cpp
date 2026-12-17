@@ -25,6 +25,7 @@ bool BaseScanner::match(const char &expected)
 void BaseScanner::newLine()
 {
     ++line_;
+    lineStart_ = static_cast<std::ptrdiff_t>(current_);
 }
 
 char BaseScanner::peek() const

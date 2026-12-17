@@ -111,8 +111,6 @@ private:
     std::unique_ptr<Expr> value_; ///< Expresión cuyo valor será asignado.
 };
 
-// Implementaciones inline
-
 inline std::string AssignExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
 inline Value AssignExpr::accept(InterpreterVisitor &visitor) const { return visitor.visitAssignExpr(*this); }
 inline const Token &AssignExpr::name() const { return name_; }

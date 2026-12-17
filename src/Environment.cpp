@@ -12,7 +12,7 @@ void Environment::assign(const std::string &name, Value value)
     {
         if (it->second.isConst)
         {
-            throw RuntimeError("No se puede reasignar la constante '" + name + "'.");
+            throw RuntimeError("Cannot reassign constant '" + name + "'.");
         }
 
         it->second.value = std::move(value);
@@ -45,11 +45,11 @@ void Environment::debugPrint() const
     }
 }
 
-void Environment::define(const std::string &name, Value value, bool isConst)
+void Environment::define(const std::string &name, Value value, bool isConst, bool allowRedefine)
 {
-    if (values_.count(name))
+    if (!allowRedefine && values_.count(name))
     {
-        throw RuntimeError("Variable '" + name + "' ya ha sido declarada en este scope.");
+        throw RuntimeError("Variable '" + name + "' is already declared in this scope.");
     }
 
     values_[name] = VariableBinding{std::move(value), isConst};
@@ -67,6 +67,6 @@ Value Environment::get(const std::string &name) const
     }
     else
     {
-        throw RuntimeError("Variable \"" + name + "\" is not defined.");
+        throw RuntimeError("Undefined variable '" + name + "'.");
     }
 }

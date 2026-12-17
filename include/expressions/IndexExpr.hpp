@@ -105,18 +105,24 @@ public:
      */
     const Token &token() const;
 
+    /// Transfers ownership of the index expression to the caller (used to turn `a[i]` into `a[i] = v`).
+    std::unique_ptr<Expr> takeIndex();
+
+    /// Transfers ownership of the target expression to the caller.
+    std::unique_ptr<Expr> takeTarget();
+
 private:
     std::unique_ptr<Expr> target_; ///< Expresión que evalúa al objeto indexable.
     std::unique_ptr<Expr> index_;  ///< Expresión que evalúa al índice dentro del objeto.
     Token bracketTok_;             ///< Token `'['` para diagnóstico y trazabilidad.
 };
 
-// Implementaciones inline
-
 inline std::string IndexExpr::accept(const ExprVisitor &visitor) const { return visitor.visit(*this); }
-inline Value IndexExpr::accept(InterpreterVisitor &visitor) const { return Value(visitor.visitIndexExpr(*this)); }
+inline Value IndexExpr::accept(InterpreterVisitor &visitor) const { return visitor.visitIndexExpr(*this); }
 inline Expr *IndexExpr::index() const { return index_.get(); }
 inline Expr *IndexExpr::target() const { return target_.get(); }
 inline const Token &IndexExpr::token() const { return bracketTok_; }
+inline std::unique_ptr<Expr> IndexExpr::takeIndex() { return std::move(index_); }
+inline std::unique_ptr<Expr> IndexExpr::takeTarget() { return std::move(target_); }
 
 #endif
