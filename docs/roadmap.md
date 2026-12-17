@@ -1,6 +1,6 @@
 # Roadmap
 
-A phased plan to stabilize Kroma's core and add what is missing. The `C-xx` identifiers refer to [fixes.md](fixes.md) and the `P-n` ones to the priorities in `TODO.md`. Each phase ends with verifiable criteria; no phase is considered closed without its tests.
+A phased plan to stabilize Kroma's core and add what is missing. The `C-xx` identifiers refer to [fixes.md](fixes.md) and the `P-n` ones to the priorities in `TODO.md`. Each phase ends with verifiable criteria; no phase is considered closed without its tests. Phases 0 and 1 are complete; the decisions taken are in [decisions.md](decisions.md).
 
 ## Principles
 
@@ -11,16 +11,16 @@ A phased plan to stabilize Kroma's core and add what is missing. The `C-xx` iden
 
 ## Summary
 
-| Phase | Goal | `TODO.md` priorities | Fixes |
-| --- | --- | --- | --- |
-| 0 | Design decisions and minimal infrastructure | — | C-30, C-31, C-32, C-33, C-35 |
-| 1 | Stabilize the existing core | P-13 (partial) | C-01 to C-09, C-15, C-18, C-34 |
-| 2 | Control flow and basic data | P-2, P-3, P-4, P-5, P-6 | C-10, C-11, C-12, C-13, C-14, C-16, C-17, C-19, C-20, C-27 |
-| 3 | Functions and a minimal standard library | P-7, P-8 | C-03 (calls and properties), C-04, C-21, C-22, C-23 |
-| 4 | Modules, errors as values and classes | P-9, P-10, P-11, P-13 | C-07, C-08 (complete) |
-| 5 | Creative media | P-12 | — |
+| Phase | Goal | `TODO.md` priorities | Fixes | Status |
+| --- | --- | --- | --- | --- |
+| 0 | Design decisions and minimal infrastructure | — | C-30, C-31, C-32, C-33, C-35 | Done |
+| 1 | Stabilize the existing core | P-13 (partial) | C-01 to C-09, C-15, C-18, C-34 | Done |
+| 2 | Control flow and basic data | P-2, P-3, P-4, P-5, P-6 | C-10, C-11, C-12, C-13, C-14, C-16, C-17, C-19, C-20, C-27 | Partly done: comments, `%`, UTF-8, index assignment, number output, lexical and f-string errors, REPL redeclaration and multi-line input; pending: loops, maps, properties |
+| 3 | Functions and a minimal standard library | P-7, P-8 | C-03 (calls and properties), C-04, C-21, C-22, C-23 | Pending; C-21 and C-22 done, C-23 partial |
+| 4 | Modules, errors as values and classes | P-9, P-10, P-11, P-13 | C-07, C-08 (complete) | Pending; C-07 and C-08 done |
+| 5 | Creative media | P-12 | — | Pending |
 
-## Phase 0 · Design decisions and minimal infrastructure
+## Phase 0 · Design decisions and minimal infrastructure (done)
 
 **Decisions** (record each one in `docs/decisions.md` or in the specification):
 
@@ -40,7 +40,7 @@ A phased plan to stabilize Kroma's core and add what is missing. The `C-xx` iden
 
 **Exit criteria:** `git clone` followed by `cmake -S . -B build/debug -DBUILD_TESTS=ON`, `cmake --build build/debug -j 8` and `ctest --test-dir build/debug` works on an unprepared machine; the decisions are written down; the specification and the grammar do not contradict them.
 
-## Phase 1 · Stabilize the existing core
+## Phase 1 · Stabilize the existing core (done)
 
 Recommended order (each item with its end-to-end test):
 
@@ -57,18 +57,20 @@ Recommended order (each item with its end-to-end test):
 
 **Exit criteria:** the five critical problems from the [summary](README.md) have a test and pass; `kroma file.kro` returns 0, 65 or 70 as appropriate; every error message includes `file:line:column`; the debug build produces no warnings except the unused-parameter ones pending phase 3.
 
-## Phase 2 · Control flow and basic data
+## Phase 2 · Control flow and basic data (partly done)
 
 | Order | Feature | Priority | Design notes |
 | --- | --- | --- | --- |
-| 1 | Comments, `%`, exponents, UTF-8 identifiers | — | C-10, C-11; update the grammar |
-| 2 | `while`, `break`, `continue` | P-2 | Loop-exit mechanism: internal exceptions or a per-statement execution result; choose the one that also serves `return` |
-| 3 | `for x in <range or list>` | P-3 | Desugar to `while` or traverse natively; lazy ranges (C-19) |
-| 4 | Shared reference for lists (C-17) and `a[i] = v` | P-4 | Rewritten `SetIndexExpr` (C-14) |
-| 5 | Dictionaries: `{}` literal and `m[key]` access | P-5 | Decide whether a `{` at the start of a statement is a block or a map; suggestion: a block except in expression position |
+| 1 | Comments, `%`, exponents, UTF-8 identifiers | — | C-10, C-11; update the grammar | Done |
+| 2 | `while`, `break`, `continue` | P-2 | Loop-exit mechanism: internal exceptions or a per-statement execution result; choose the one that also serves `return` | Partly done: comments, `%`, UTF-8, index assignment, number output, lexical and f-string errors, REPL redeclaration and multi-line input; pending: loops, maps, properties |
+| 3 | `for x in <range or list>` | P-3 | Desugar to `while` or traverse natively; lazy ranges (C-19) | Pending; C-21 and C-22 done, C-23 partial |
+| 4 | Shared reference for lists (C-17) and `a[i] = v` | P-4 | Rewritten `SetIndexExpr` (C-14) | Pending; C-07 and C-08 done |
+| 5 | Dictionaries: `{}` literal and `m[key]` access | P-5 | Decide whether a `{` at the start of a statement is a block or a map; suggestion: a block except in expression position | Pending |
 | 6 | Properties `a.b` as sugar for `a["b"]` | P-6 | Implements `GetExpr` and `SetExpr` for maps |
 | 7 | Number output (C-16), lexical errors and f-strings (C-12, C-13), redeclaration in the REPL (C-20) | — | |
 | 8 | Multi-line REPL | — | C-27; a prerequisite for phase 3 |
+
+**Remaining in this phase:** items 2, 3, 5 and 6 of the table (loops, maps, properties) and lazy ranges.
 
 **Exit criteria:** an example program with loops, lists, maps and f-strings (for example, a multiplication table and a word count) runs as a `.kro` file in `examples/` with output verified in CI.
 
@@ -102,8 +104,8 @@ Item P-12 of `TODO.md` (canvas and `loop`) and the modules in the specification 
 
 ## Cross-cutting work
 
-- **Documentation:** consolidate `documentation/` into `docs/`, keep the grammar in sync with the parser (C-36) and replace `TODO.md` with this roadmap, with a checkbox per task.
-- **Quality:** `.clang-format`, optional `clang-tidy` in CI, and compilation with `-Wall -Wextra -Wpedantic -Werror` in CI once the current warnings are resolved.
+- **Documentation:** keep `docs/grammar.md` and `docs/specification.md` in sync with the parser and replace `TODO.md` with this roadmap, with a checkbox per task.
+- **Quality:** optional `clang-tidy`, and enabling the push and pull request triggers of the CI workflow (it runs with `-Werror` and sanitizers, and only manually for now).
 - **Performance:** once the language is complete, measure before optimizing (loops of 10⁷ iterations, recursion, large lists). Possible improvements are resolving variables in the parser (scope indices instead of name lookups), avoiding `Value` copies and, if needed, moving to a bytecode compiler.
 - **Examples:** an `examples/` directory with programs that serve as both documentation and end-to-end tests.
 - **Versioning:** tag versions when closing each phase (`v0.1.0` on closing phase 1, and so on) and keep a `CHANGELOG.md`.

@@ -1,167 +1,94 @@
-# Kroma Programming Language Specification
+# Kroma language specification
 
-Kroma is a dynamic, artist-friendly, general-purpose language designed to facilitate creative coding, artistic prototyping, and interactive media systems. It blends expressiveness with minimal syntax and supports high-level constructs for generative and interactive work.
+Kroma is a dynamic language for creative and interactive media. This document describes the language as the interpreter implements it today and, separately, what is planned. The exact syntax is in [grammar.md](grammar.md); the design decisions are in [decisions.md](decisions.md).
 
----
+## Overview
 
-## 📦 Overview
+- **Typing:** dynamic, with no type annotations.
+- **Execution:** tree-walking interpreter, in a file or in a REPL.
+- **File extension:** `.kro`.
+- **Syntax:** braces for blocks, `;` ending each statement, `#` line comments.
+- **Command line:** `kroma file.kro` runs a file, `kroma -e "code"` runs a string and `kroma` with no arguments starts the REPL.
 
-- **Paradigm:** Imperative, Object-Oriented, Functional elements
-- **Typing:** Dynamic (no explicit type annotations)
-- **Execution:** Hybrid (interpreted for development, optionally compiled to WebAssembly or native binary)
-- **Syntax Style:** Indentation-based blocks, influenced by Python and JavaScript
-- **File Extension:** `.kro`
-- **CLI Usage:** `kroma run archivo.kro`, `kroma build archivo.kro`, `kroma webbuild archivo.kro`
+## Types
 
----
+| Type | Literal | Notes |
+| --- | --- | --- |
+| `null` | `null` | The absence of a value; an uninitialized variable is `null` |
+| `bool` | `true`, `false` | |
+| `number` | `42`, `3.14`, `1e3` | A 64-bit floating point number |
+| `string` | `"text"`, `'text'` | Immutable; `+` concatenates |
+| `list` | `[1, "a", [2]]` | Mutable, with reference semantics |
 
-## 🗃 Reserved Words
+`f"Hello, {name}"` builds a string by evaluating each `{expression}`.
 
-```
-let, const, def, class, if, else, for, while, loop, break, continue,
-return, import, from, as, true, false, null, and, or, not
-```
-
----
-
-## 🔤 Variables
-
-### Declaration
+## Variables
 
 ```kroma
-let nombre = "Lora"
-const PI = 3.1416
+let name = "Kroma";   # can be reassigned
+const limit = 3;      # cannot be reassigned
+let nothing;          # null
 ```
 
-### Reassignment
+A block (`{ ... }`) opens a scope. Declaring the same name twice in a scope is an error, except at the top level of the REPL, where it replaces the previous declaration. Assigning to a constant or to an undeclared variable is an error.
+
+## Operators
+
+From the lowest to the highest precedence: assignment (`=`), `or`, `and`, `==` `!=`, `<` `<=` `>` `>=`, range (`..` `by`), `+` `-`, `*` `/` `%`, unary `!` `-`, indexing `[ ]`.
+
+## Control flow
 
 ```kroma
-nombre = "Sigfried"     # ✅
-PI = 3.15               # ❌ Error: constant reassignment
-```
-
----
-
-## 🔁 Control Structures
-
-### Conditional
-
-```kroma
-if temperatura > 30 {
-  print("Hace calor")
+if (temperature > 30) {
+    print "hot";
+} else if (temperature > 15) {
+    print "mild";
 } else {
-  print("Está fresco")
+    print "cold";
 }
 ```
 
-### Loops
+The condition is always in parentheses. `let` and `const` are only allowed inside a block.
+
+## Lists and ranges
 
 ```kroma
-loop {
-  print("Bucle infinito")
-}
+let squares = 1..5;      # [1, 2, 3, 4, 5]
+let odd = 1..9 by 2;     # [1, 3, 5, 7, 9]
+let down = 5..1 by -2;   # [5, 3, 1]
 
-for i in 0..10 {
-  print(i)
-}
-
-while condicion {
-  hacer_algo()
-}
+squares[0] = 10;
+print squares[-1];       # 5
 ```
 
----
+## Errors and exit codes
 
-## 🔧 Functions
+Every error carries the line and column where it happened, and the interpreter prints it with the offending source line:
 
-```kroma
-def saludar(nombre) {
-  print("Hola " + nombre)
-}
-
-saludar("Sigi")
+```
+program.kro:3:11: Runtime Error: Index 5 is out of range for a list of length 3.
+ 3 | print list[5];
+   |           ^
 ```
 
----
+There are three kinds: `Lexical Error`, `Syntax Error` and `Runtime Error`. A program with lexical or syntax errors does not run at all; all of its errors are reported. A runtime error stops the program.
 
-## 🎨 Objects and Classes
+| Code | Meaning |
+| --- | --- |
+| 0 | Success |
+| 64 | Invalid command line |
+| 65 | The source has lexical or syntax errors |
+| 66 | The file cannot be opened |
+| 70 | Runtime error |
 
-```kroma
-class Pincel {
-  def init(color) {
-    this.color = color
-  }
+## Planned
 
-  def trazar(x, y) {
-    circle(x: x, y: y, radius: 5, color: this.color)
-  }
-}
+These features are recognized by the parser but report "not supported yet". Their order is in [roadmap.md](roadmap.md).
 
-let p = Pincel("red")
-p.trazar(100, 100)
-```
-
----
-
-## 🎛 Built-in Types
-
-- `text` (strings)
-- `number` (ints and floats)
-- `bool` (`true`, `false`)
-- `list` (arrays)
-- `map` (dictionaries)
-- `object` (instances)
-- `null`
-
----
-
-## 🎨 Canvas API (standard module)
-
-```kroma
-canvas(width: 800, height: 600)
-
-loop {
-  clear()
-  circle(x: 400, y: 300, radius: 100, color: "cyan")
-}
-```
-
----
-
-## 🧠 Error Handling
-
-```kroma
-def dividir(a, b) {
-  if b == 0 {
-    fail("No se puede dividir por cero")
-  }
-  return a / b
-}
-
-let resultado = try(dividir(10, 0))
-
-if is_error(resultado) {
-  print("Error: " + resultado.message)
-} else {
-  print("Resultado: " + resultado)
-}
-
-panic("Error fatal")
-```
-
----
-
-## 🔌 Planned Native Modules
-
-- `sound`
-- `midi`
-- `device`
-- `web`
-- `ml`
-- `anim`
-
----
-
-## 🔚 Summary
-
-Kroma is designed to empower creative minds to build visually rich, interactive, and generative works with minimal syntax overhead and maximal expressive control.
+- `while`, `for ... in`, `break`, `continue`.
+- Functions (`fun`), `return`, closures, calls and built-in functions.
+- Maps (dictionaries) and property access (`a.b`).
+- Modules (`import`).
+- Error values (`fail`, `try`, `is_error`, `panic`).
+- Classes (`class`, `this`, `super`).
+- The canvas API and `loop` for creative media, and the native modules `sound`, `midi`, `device`, `web`, `ml` and `anim`.
