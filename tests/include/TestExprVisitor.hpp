@@ -20,6 +20,7 @@ public:
     std::string visit(const LiteralExpr &) const override { return getVisitedStr(std::string(__func__)); }
     std::string visit(const LogicalExpr &) const override { return getVisitedStr(std::string(__func__)); }
     std::string visit(const RangeExpr &) const override { return getVisitedStr(std::string(__func__)); }
+    std::string visit(const SetIndexExpr &) const override { return getVisitedStr(std::string(__func__)); }
     std::string visit(const UnaryExpr &) const override { return getVisitedStr(std::string(__func__)); }
     std::string visit(const VariableExpr &) const override { return getVisitedStr(std::string(__func__)); }
 

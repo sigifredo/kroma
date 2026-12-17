@@ -1,0 +1,3 @@
+print "never runs";
+let a = ;
+print "nor this";

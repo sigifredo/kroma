@@ -1,0 +1,22 @@
+# Basic program: variables, f-strings, lists, ranges and conditionals.
+let name = "Kroma";
+const limit = 3;
+print f"Hello, {name}! limit={limit * 2}";
+
+let squares = 1..limit;
+squares[0] = 10;
+print squares;
+
+if (limit % 2 == 1) {
+    print "odd";
+} else if (limit == 2) {
+    print "two";
+} else {
+    print "even";
+}
+
+{
+    let name = "inner";
+    print name;
+}
+print name;

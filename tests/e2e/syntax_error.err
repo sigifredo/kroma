@@ -1,0 +1,3 @@
+syntax_error.kro:2:9: Syntax Error: Expected an expression (found ';')
+ 2 | let a = ;
+   |         ^
